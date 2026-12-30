@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube Dislike Menu test page</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; background: #0f0f0f; color: #f1f1f1; }
+    .card { position: relative; width: 320px; border: 1px dashed #444; padding: 12px; margin-bottom: 16px; }
+    .kebab { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; background: #333; color: #fff; border: 0; border-radius: 50%; cursor: pointer; }
+    a { color: #3ea6ff; }
+  </style>
+</head>
+<body>
+  <ytd-app>
+    <div class="card">
+      <ytd-rich-item-renderer>
+        <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
+        <a href="/watch?v=dQw4w9WgXcQ">Classic card video</a>
+        <ytd-menu-renderer>
+          <button class="kebab" id="kebab1" aria-label="Ещё" data-kind="classic">⋮</button>
+        </ytd-menu-renderer>
+      </ytd-rich-item-renderer>
+    </div>
+
+    <div class="card">
+      <yt-lockup-view-model>
+        <yt-thumbnail-view-model style="display:block;width:300px;height:170px;background:#333;"></yt-thumbnail-view-model>
+        <a href="/watch?v=aaaaaaaaaaa&pp=xyz">New lockup video</a>
+        <button class="kebab" id="kebab2" aria-label="More actions" data-kind="new">⋮</button>
+      </yt-lockup-view-model>
+    </div>
+
+    <div class="card">
+      <ytd-rich-item-renderer>
+        <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
+        <a href="/watch?v=bbbbbbbbbbb">Animation card video</a>
+        <ytd-menu-renderer>
+          <button class="kebab" id="kebab3" aria-label="Ещё" data-kind="classic">⋮</button>
+        </ytd-menu-renderer>
+      </ytd-rich-item-renderer>
+    </div>
+
+    <div class="card">
+      <ytd-rich-item-renderer>
+        <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
+        <a href="/watch?v=ccccccccccc">No-animation card video</a>
+        <ytd-menu-renderer>
+          <button class="kebab" id="kebab4" aria-label="Ещё" data-kind="classic">⋮</button>
+        </ytd-menu-renderer>
+      </ytd-rich-item-renderer>
+    </div>
+
+    <div class="card">
+      <ytd-rich-item-renderer>
+        <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
+        <a href="/watch?v=ddddddddddd">Extra animation card video</a>
+        <ytd-menu-renderer>
+          <button class="kebab" id="kebab5" aria-label="Ещё" data-kind="classic">⋮</button>
+        </ytd-menu-renderer>
+      </ytd-rich-item-renderer>
+    </div>
+
+    <div class="card">
+      <ytd-rich-item-renderer>
+        <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
+        <a href="/watch?v=eeeeeeeeeee">Splash animation card video</a>
+        <ytd-menu-renderer>
+          <button class="kebab" id="kebab6" aria-label="Ещё" data-kind="classic">⋮</button>
+        </ytd-menu-renderer>
+      </ytd-rich-item-renderer>
+    </div>
+  </ytd-app>
+
+  <ytd-popup-container></ytd-popup-container>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function toggleContainer(defaultEndpoint, toggledEndpoint, isToggled) {
+        return {
+          toggleButtonViewModel: {
+            toggleButtonViewModel: {
+              defaultButtonViewModel: {
+                buttonViewModel: {
+                  onTap: { serialCommand: { commands: [{ innertubeCommand: { likeEndpoint: defaultEndpoint } }] } }
+                }
+              },
+              toggledButtonViewModel: {
+                buttonViewModel: {
+                  onTap: { serialCommand: { commands: [{ innertubeCommand: { likeEndpoint: toggledEndpoint } }] } }
+                }
+              },
+              isToggled: isToggled
+            }
+          }
+        };
+      }
+
+      var NEXT_JSON = {
+        contents: {
+          twoColumnWatchNextResults: {
+            results: {
+              results: {
+                contents: [
+                  {
+                    videoPrimaryInfoRenderer: {
+                      videoActions: {
+                        menuRenderer: {
+                          topLevelButtons: [
+                            {
+                              segmentedLikeDislikeButtonViewModel: {
+                                likeButtonViewModel: {
+                                  likeButtonViewModel: toggleContainer(
+                                    { status: 'LIKE', likeParams: 'LIKE_P', removeLikeParams: 'REMOVE_P' },
+                                    { status: 'INDIFFERENT', removeLikeParams: 'REMOVE_P' },
+                                    false
+                                  )
+                                },
+                                dislikeButtonViewModel: {
+                                  dislikeButtonViewModel: toggleContainer(
+                                    { status: 'DISLIKE', dislikeParams: 'DISLIKE_P', removeLikeParams: 'REMOVE_P' },
+                                    { status: 'INDIFFERENT', removeLikeParams: 'REMOVE_P' },
+                                    false
+                                  )
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      };
+      window.__NEXT_JSON = NEXT_JSON;
+
+      var CFG = {
+        INNERTUBE_CONTEXT: {
+          client: { clientName: 'WEB', clientVersion: '2.20260101.00.00', hl: 'ru', gl: 'RU' }
+        },
+        INNERTUBE_API_KEY: 'TEST_KEY',
+        INNERTUBE_CONTEXT_CLIENT_VERSION: '2.20260101.00.00',
+        INNERTUBE_CONTEXT_CLIENT_NAME: 1,
+        SESSION_INDEX: '0'
+      };
+      window.ytcfg = { get: function (key) { return CFG[key]; } };
+
+      window.__requests = [];
+      var realFetch = window.fetch.bind(window);
+      window.fetch = function (url, options) {
+        options = options || {};
+        var record = {
+          url: String(url),
+          body: null,
+          headers: {}
+        };
+        if (options.body) {
+          try { record.body = JSON.parse(options.body); } catch (_) { record.body = options.body; }
+        }
+        if (options.headers) {
+          Object.keys(options.headers).forEach(function (name) {
+            record.headers[name] = options.headers[name];
+          });
+        }
+        window.__requests.push(record);
+
+        if (record.url.indexOf('/youtubei/v1/next') !== -1) {
+          return Promise.resolve(new Response(JSON.stringify(window.__NEXT_JSON), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        if (record.url.indexOf('/youtubei/v1/like/') !== -1) {
+          return Promise.resolve(new Response('{}', {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          }));
+        }
+        return realFetch(url, options);
+      };
+
+      var MENU_LABELS_OPENED = 0;
+
+      document.addEventListener('click', function (event) {
+        var button = event.target && event.target.closest ? event.target.closest('.kebab') : null;
+        if (!button) return;
+        window.setTimeout(function () { openMenuFor(button); }, 30);
+      });
+
+      function openMenuFor(button) {
+        MENU_LABELS_OPENED += 1;
+        var popup = document.querySelector('ytd-popup-container');
+        popup.replaceChildren();
+
+        var dropdown = document.createElement('tp-yt-iron-dropdown');
+        dropdown.style.cssText = 'position:fixed;left:100px;top:100px;width:260px;display:block;background:#212121;color:#fff;';
+        dropdown.close = function () { dropdown.remove(); };
+
+        if (button.getAttribute('data-kind') === 'new') {
+          var menu = document.createElement('yt-menu-popup-view-model');
+          var list = document.createElement('yt-list-view-model');
+          list.style.cssText = 'display:flex;flex-direction:column;';
+
+          var sample = document.createElement('yt-list-item-view-model');
+          sample.innerHTML =
+            '<div class="row" style="display:flex;align-items:center;height:40px;gap:16px;padding:0 16px;">' +
+            '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M0 0h24v24H0z"></path></svg>' +
+            '<span class="title">Не интересует</span>' +
+            '</div>';
+          list.appendChild(sample);
+
+          // Mirrors YouTube's "Скачать" row: a list item nested inside its own
+          // wrapper inside the same yt-list-view-model. The extension must not
+          // inject a second menu entry into this wrapper.
+          var download = document.createElement('yt-download-list-item-view-model');
+          var downloadItem = document.createElement('yt-list-item-view-model');
+          downloadItem.innerHTML =
+            '<div class="row" style="display:flex;align-items:center;height:40px;gap:16px;padding:0 16px;">' +
+            '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M0 0h24v24H0z"></path></svg>' +
+            '<span class="title">Скачать</span>' +
+            '</div>';
+          download.appendChild(downloadItem);
+          list.appendChild(download);
+
+          menu.appendChild(list);
+          dropdown.appendChild(menu);
+        } else {
+          var renderer = document.createElement('ytd-menu-popup-renderer');
+          var listbox = document.createElement('tp-yt-paper-listbox');
+          listbox.id = 'items';
+          listbox.style.cssText = 'display:flex;flex-direction:column;width:100%;';
+
+          var existing = document.createElement('ytd-menu-service-item-renderer');
+          existing.innerHTML =
+            '<tp-yt-paper-item role="menuitem" style="display:flex;align-items:center;height:48px;padding:0 16px;">' +
+            '<yt-formatted-string>Не интересует</yt-formatted-string>' +
+            '</tp-yt-paper-item>';
+          listbox.appendChild(existing);
+          renderer.appendChild(listbox);
+          dropdown.appendChild(renderer);
+        }
+
+        popup.appendChild(dropdown);
+      }
+    })();
+  </script>
+</body>
+</html>

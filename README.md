@@ -1,131 +1,81 @@
 # QDis
 
-**QDis v1.22.3** — расширение для Chromium-браузеров (Chrome, Edge, Brave, Opera, Chromium), которое добавляет в меню «⋮» у видео пункт **«Дизлайк»**. Открывать ролик не нужно: дизлайк уходит в ваш аккаунт YouTube так же, как при нажатии обычной кнопки под видео.
+**English** | [Русский](README.ru.md)
 
-В меню самого расширения (иконка справа вверху браузера) можно выбрать анимацию, которая проигрывается на превью ролика при дизлайке.
+**QDis v1.22.3** is a Chromium extension (Chrome, Edge, Brave, Opera, Chromium) that adds a **Dislike** item to the "⋮" menu of YouTube videos. No need to open the video: the dislike is sent to your YouTube account just like pressing the regular thumbs-down button under a video.
 
-Язык расширения (меню и пункта «Дизлайк» в меню YouTube) по умолчанию определяется **автоматически по языку браузера**. Поддерживаются **English, Deutsch, Español, Português, Français, Polski, Українська** и русский; если язык браузера не поддерживается, используется **English**. В правом верхнем углу меню расширения есть компактный выпадающий список языков: **AUTO**, **EN**, **DE**, **ES**, **PT**, **FR**, **PL**, **UK**.
+The extension popup (the icon at the top right of the browser) lets you choose an animation played over the video thumbnail when you dislike.
 
-## Что умеет
+## Features
 
-- В ленте, поиске, рекомендациях, истории, плейлистах и на страницах каналов: «⋮» → «Дизлайк».
-- Пункт вставляется **первым** в меню, чтобы не приходилось прокручивать длинные меню (в новых меню YouTube пункты вроде «Скачать» идут ниже).
-- Иконка отражает состояние: пока дизлайка нет — контурный дизлайк; когда дизлайк поставлен — залитый дизлайк и надпись **«Убрать дизлайк»** (без иконки лайка).
-- При наведении пункт подсвечивается такой же прямоугольной заливкой, как соседние пункты меню YouTube (цвет берётся из темы YouTube).
-- В новых меню (`yt-sheet-view-model` / `yt-list-item-view-model`) используется родной SVG-элемент YouTube, поэтому размер и цвет иконки совпадают с соседними пунктами; пункт добавляется один раз, даже если меню содержит вложенные строки вроде «Скачать».
-- Поддерживает и старую, и новую вёрстку YouTube: классическое меню `ytd-menu-popup-renderer` с `tp-yt-paper-listbox`, а также новые `yt-menu-popup-view-model` / `yt-list-view-model` с `yt-list-item-view-model`, карточки `yt-lockup-view-model`.
-- **Меню расширения** (клик по иконке расширения в правом верхнем углу браузера) — компактное меню из двух вкладок: **«Эффекты»** (выбор анимации при дизлайке) и **«О расширении»** (краткая справка и версия). В панели «Эффекты» две карточки в ряд: **«Какашка»** и **«Без анимации»**; ниже — общий для всех вкладок YouTube ползунок громкости звуков (0–100%) и кнопка выключения звука.
-  - **«Какашка падает на превью»** — процедурная каловая масса (не эмодзи) в форме вытянутого «бревна» с неровным контуром (утолщения по краям, перехват посередине, случайные бугры по бокам): падает сверху на превью как на плоскую поверхность, уменьшается по мере приближения, плюхается в центре, немного распухает, брызгает каплями и остаётся лежать сверху **до снятия дизлайка, смены вкладки/раздела или перезагрузки страницы**. Если снять дизлайк, по превью быстро проходится синяя швабра и стирает пятно. Каждый раз всё случайно: форма бугров, угол поворота (масса может лежать под любым углом), вращение при падении, количество, размеры и расположение брызг. «Пола» внизу превью нет — масса лежит на самой картинке. Текстура, цвет и форма рисуются на canvas. Звук `poop.mp3` проигрывается точно в момент удара массы о превью (в тот кадр симуляции, когда высота падения достигает нуля), а не в начале падения.
-  - **Поверх миниатюры, но под шапкой YouTube** — анимация рисуется не внутри миниатюры, а на отдельном фиксированном слое (`pointer-events: none`), который добавляется в тот же контейнер контента, где живут карточки (`ytd-search`, `ytd-browse`, `ytd-watch-flexy` и т. п.), с небольшим `z-index: 10` внутри его контекста наложения. Поэтому при наведении, когда YouTube запускает проигрывание миниатюры, кал не пропадает и не перекрывается плеером; слой следует за превью при прокрутке и изменении размеров окна. А вот липкая шапка и ряд чипов (`#masthead-container`, `ytd-feed-filter-chip-bar-renderer`, `ytd-search-header-renderer` и др.) остаются выше, плюс слой дополнительно обрезается (`clip-path`), если карточка заехала под такую панель, — поэтому кал больше не рисуется поверх чипов. Если карточка скрыта или перерисована, слой прячется, а не висит на старом месте.
-  - **Очистка при смене вкладки** — YouTube одностраничный, и переход на поиск, «Смотреть позже», другую вкладку/чип или страницу канала меняет URL без перезагрузки. При любом таком переходе все пятна со страницы сразу удаляются (событие `yt-navigate-finish`, `popstate`/`hashchange` и проверка изменения URL каждые 300 мс).
-  - **«Без анимации»** (по умолчанию) — дизлайк ставится без эффектов. Анимация включается только после явного выбора карточки «Какашка».
-- Анимация запускается **сразу в момент нажатия** «Дизлайк» (без задержки и без ожидания двух последовательных запросов к InnerTube) и только на том превью, у которого нажали «⋮» (если превью в этот момент видно на экране). Состояние пункта меню тоже обновляется сразу (оптимистично), а если запрос всё-таки не удался — откатывается. При снятии дизлайка новая какашка не падает, а уже лежащее на этом превью пятно сразу убирается шваброй.
-- Выбор анимации сохраняется в `chrome.storage.local` и применяется на всех вкладках YouTube без перезагрузки страницы.
-- Единственное разрешение — `storage` (хранение выбранной анимации). Фонового процесса нет, сетевые запросы идут только на `www.youtube.com`.
+- **Dislike without opening the video**: in the feed, search, recommendations, history, playlists and channel pages — "⋮" → **Dislike**.
+- The item is inserted **first** in the menu, so you do not have to scroll long menus.
+- The item reflects state: an outlined thumbs-down when not disliked; a filled thumbs-down and **Remove dislike** once disliked.
+- Looks native: uses YouTube's own SVG and menu items, so size, color and hover highlight match the neighboring items. Supports both the classic menu (`ytd-menu-popup-renderer`) and the new one (`yt-menu-popup-view-model` / `yt-list-item-view-model`).
+- **Extension popup** with two tabs: **Effects** and **About**. Effects has two cards — **Poop** and **No animation** (default) — plus a sound volume slider (0–100%) and a mute button.
+  - **Poop** — a procedural soft-body "poop" drops onto the thumbnail, squashes, splashes and stays on it until the dislike is removed, the page is reloaded, or you navigate to another section. Removing the dislike wipes the stain with a blue mop (~0.65 s). The shape, rotation and splashes are randomized every time. The sound plays exactly at impact.
+  - The animation is drawn on a fixed `pointer-events: none` layer above the thumbnails but below YouTube's sticky header and chip bar; it follows the thumbnail on scroll and resize and is clipped when the card goes under those panels.
+  - Stains are cleared on any in-page navigation (`yt-navigate-finish`, `popstate`/`hashchange`, URL polling).
+- The animation starts immediately on click (optimistically); the menu state is updated right away and rolled back if the request fails.
+- **Languages**: English, Deutsch, Español, Português, Français, Polski, Українська, Русский. The language is detected automatically from the browser and falls back to English; it can be forced in the popup (AUTO, EN, DE, ES, PT, FR, PL, UK, RU).
+- Choice of animation, language and volume are saved in `chrome.storage.local` and applied on all YouTube tabs without a reload.
+- **Single permission**: `storage`. No background worker; network requests go only to `www.youtube.com`.
 
-## Установка
+## Requirements
 
-1. Распакуйте архив [QDis-1.22.3.zip](QDis-1.22.3.zip) (или используйте папку проекта, где лежит `manifest.json`).
-2. Откройте `chrome://extensions` (в Edge — `edge://extensions`).
-3. Включите **«Режим разработчика»**.
-4. Нажмите **«Загрузить распакованное расширение»** и выберите папку, в которую распакован архив (файл `manifest.json` лежит прямо в ней).
-5. Закрепите расширение на панели браузера (иконка «Пазл» → значок булавки рядом с расширением), чтобы его меню было под рукой справа вверху.
-6. Обновите вкладку YouTube (F5).
+Chrome/Chromium **111+** (needed for `"world": "MAIN"` content scripts). Tested on Chrome 159.
 
-Если расширение уже было установлено, после обновления файлов нажмите кнопку обновления (круговая стрелка) на карточке расширения в `chrome://extensions` и обновите вкладку YouTube.
+## Installation
 
-Требования: Chrome/Chromium **111+** (нужна поддержка `"world": "MAIN"` у content scripts). Проверено на Chrome 159.
+1. Download and unpack [QDis-1.22.3.zip](QDis-1.22.3.zip) (or use the project folder containing `manifest.json`).
+2. Open `chrome://extensions` (in Edge — `edge://extensions`).
+3. Enable **Developer mode**.
+4. Click **Load unpacked** and select the unpacked folder (`manifest.json` must be directly inside it).
+5. Pin the extension to the toolbar (Puzzle icon → pin) so its popup is always at hand.
+6. Refresh the YouTube tab (F5).
 
-## Сборка и обновление версии
+Older release archives are kept in `releases/archive/`.
 
-- Исходники лежат в корне проекта, но Chrome у пользователя загружает распакованное расширение из вложенной папки **`youtube-dislike-menu-1.0.0\youtube-dislike-menu`**. Если обновить только корень, в браузере останется старая версия.
-- Порядок выпуска: поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json`, затем из корня проекта выполнить `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1`. Скрипт сначала запускает preflight-проверку `tools/validate.cjs` (файлы манифеста, локали, лимиты Chrome для названия/описания, версии), полностью пересоздаёт загружаемую папку и собирает `QDis-<версия>.zip` с корректными именами файлов. История старых архивов лежит в `releases/archive/`.
-- После этого в `chrome://extensions` нажать «Обновить» на карточке расширения (должна появиться новая версия) и обновить вкладку YouTube (F5).
+## Usage
 
-## Использование
+1. Sign in to YouTube — otherwise YouTube will not accept the rating.
+2. Click the extension icon, choose **Poop** or **No animation**; the choice applies to all YouTube tabs immediately.
+3. Hover a video card → click "⋮" → choose **Dislike** at the top of the menu.
+4. The animation starts right after the click (unless *No animation* is selected); the "Disliked" toast appears after YouTube responds.
+5. Open the menu again — it now shows **Remove dislike**. Removing the dislike runs the mop over the stain; afterwards the card can be disliked again.
 
-1. Войдите в аккаунт YouTube — иначе YouTube не даст поставить оценку.
-2. Нажмите на **иконку расширения справа вверху браузера** и выберите **«Какашка»** или **«Без анимации»**. По умолчанию выбрана «Без анимации»; выбор сразу применится ко всем вкладкам YouTube.
-3. Наведите курсор на карточку видео → нажмите «⋮» → вверху меню выберите **«Дизлайк»**.
-4. Анимация на превью начнётся сразу после нажатия (если выбрана не «Без анимации»); тост «Дизлайк поставлен» появится после ответа YouTube.
-5. Откройте меню ещё раз — там будет **«Убрать дизлайк»**. Снятие дизлайка запускает швабру, которая быстро стирает уже лежащее пятно с этого превью; после уборки карточку можно дизлайкнуть снова.
+## Limitations and honest warnings
 
-Язык меню и пункта «Дизлайк» (включая тосты) — по языку браузера. В правом верхнем углу меню расширения можно принудительно выбрать язык: **AUTO** (по умолчанию), **EN, DE, ES, PT, FR, PL, UK**.
+- QDis dislikes the video in your account, but **YouTube has not shown dislike counts since 2021**, and this extension does not draw a counter (use extensions like Return YouTube Dislike for that).
+- It uses YouTube's internal undocumented API (`/youtubei/v1/next`, `/youtubei/v1/like/dislike`, `/youtubei/v1/like/removelike`) with `params` from the `/next` response and `SAPISIDHASH` authorization (the `SAPISID` cookie). If YouTube changes its layout or API, the item may disappear or stop working until selectors/requests are updated.
+- Desktop `www.youtube.com` only; `m.youtube.com` and the mobile layout are not supported.
+- It only sets the rating and does not change recommendations ("Not interested" is not touched).
+- The "already disliked" state of the menu label is kept in tab memory until the page reloads; repeating **Dislike** safely sets the dislike again rather than removing it.
+- If the card is scrolled off-screen, the animation is skipped while the dislike is still sent.
+- Not an official YouTube/Google product.
 
-## Ограничения и честные предупреждения
+## How it works
 
-- Дизлайк ставится в ваш аккаунт, но **количество дизлайков YouTube не показывает** с 2021 года, и это расширение счётчик не рисует (для счётчика есть отдельные расширения вроде Return YouTube Dislike).
-- Используется внутренний недокументированный API YouTube (`/youtubei/v1/next`, `/youtubei/v1/like/dislike`, `/youtubei/v1/like/removelike`). Для дизлайка нужны `params`, которые берутся из ответа `/next`, и авторизация по схеме `SAPISIDHASH` (кука `SAPISID`). Если YouTube изменит вёрстку или API, пункт может пропасть или перестать работать — тогда потребуется обновить селекторы/запросы.
-- Расширение рассчитано на десктопный `www.youtube.com`; `m.youtube.com` и мобильная вёрстка в текущую версию не входят.
-- Расширение только ставит оценку и не меняет рекомендации (пункт «Не интересует» не затрагивается).
-- Состояние «уже дизлайкнуто» для подписи пункта помнится в памяти вкладки до перезагрузки страницы. Сам запрос при этом безопасен: повторный «Дизлайк» просто ещё раз устанавливает дизлайк, а не снимает его.
-- Анимация рисуется поверх превью в момент клика. Если карточка прокручена за пределы экрана (превью не видно), анимация пропускается — дизлайк при этом ставится как обычно.
-- Анимация не использует эмодзи и шрифты: масса рисуется на canvas, поэтому её вид одинаков на всех системах.
-- Пока страница не перезагружена и вы не сменили вкладку/раздел YouTube, «пятно» остаётся поверх превью (в том числе после прокрутки и при проигрывании миниатюры). Повторный дизлайк той же карточки не добавляет второе пятно. Снятие дизлайка сразу убирает пятно шваброй (примерно за 0,65 с), после чего повторный дизлайк той же карточки снова добавляет пятно. При переходе на любую другую вкладку/раздел (поиск, «Смотреть позже» и т. п.) и после F5 пятна исчезают.
-- Не является официальным продуктом YouTube/Google.
-- Тост «Ставлю дизлайк…» висит столько, сколько реально идут запросы: сначала запрос `/next` за параметрами оценки, затем сам запрос дизлайка. Искусственных задержек нет; на быстром соединении это обычно доли секунды — 1–2 секунды. Анимация, швабра и звук при этом не ждут запросов и стартуют сразу в момент нажатия; если запрос в итоге не удался, тост покажет ошибку, а состояние пункта меню откатится — анимация уже могла проиграться.
+- `content.js` (MAIN world) — intercepts the "⋮" click, waits for and finds the opened menu, inserts the item, sends API requests, shows toasts, and draws the animation/poop physics/mop on canvas.
+- `ytdl-core.js` — pure logic: `SAPISIDHASH`, parsing the `/next` response (like/dislike state and `likeParams`/`dislikeParams`/`removeLikeParams`), `videoId` extraction, reading `ytcfg`.
+- `i18n.js` — strings for all languages (ru — source, en — fallback) and language detection.
+- `bridge.js` (ISOLATED world) — moves settings from `chrome.storage.local` to the page's `localStorage` (where `content.js` can read them) and plays `poop.mp3` on request.
+- `popup.html` / `popup.css` / `popup.js` — the extension popup (animation, language, volume).
+- `_locales/<lang>/messages.json` — localized name and description for `chrome://extensions`.
+- `fonts/` — local Unbounded and Manrope (SIL OFL 1.1); no internet needed.
+- `THIRD_PARTY_NOTICES.md` — sources and full license texts for third-party assets.
+- `icons/` — 16/32/48/128 px icons and effect cards.
 
-## Как это устроено
+## Development
 
-- `ytdl-core.js` — чистая логика: `SAPISIDHASH`, разбор ответа `/next` (состояние лайка/дизлайка и `likeParams` / `dislikeParams` / `removeLikeParams`), извлечение `videoId` из ссылок и карточек, чтение конфигурации из `ytcfg`.
-- `content.js` (MAIN world) — перехват клика по «⋮», ожидание и поиск открывшегося меню, добавление пункта (готовый `tp-yt-paper-item` или клон существующего `yt-list-item-view-model`), запросы к API, тосты, сразу в момент клика (оптимистично, с откатом при ошибке запроса) — анимация на превью. Масса — это soft-body из 27 кругов-частиц (22 сегмента вытянутого «бревна» с утолщениями по краям и перехватом посередине + 5 случайных боковых бугров); каждую анимацию сид генератора случайный, поэтому форма, угол поворота, вращение при падении и брызги каждый раз разные. Капли летят из точки удара к случайным целям: основная часть — по сетке 7×5 ячеек внутри превью, плюс 1–4 случайные капли за его пределами (без жёстких границ); затем остаются плоскими кляксами. Физика: падение «сверху» (высота z под гравитацией + перспективное уменьшение + вращение), удар о плоскость превью и мягкое распухание, трение о поверхность, связи-пружины между соседями; интегрирование с шагом 1/120 с, отрисовка на canvas (слитный силуэт с лёгким размытием, градиенты, общий ключевой свет, блики, тёмные пятна и кукурузные зёрна). Оверлей — фиксированный слой (`z-index: 10`) внутри контейнера контента страницы (`ytd-search` / `ytd-browse` / `ytd-watch-flexy` / `ytd-page-manager` / `ytd-app`, тот же контекст наложения, что у карточек; при отсутствии — `document.body`) с небольшим запасом вокруг превью (20% от меньшей стороны, но не меньше 14 px) и `pointer-events: none`; если карточка заехала под липкую шапку или чипы, верх слоя обрезается через `clip-path` по нижней кромке этой панели; позиция пересчитывается по `scroll`/`resize` и таймеру. Если карточка исчезла — слой удаляется; если превью временно не найдено (карточка скрыта/перерисовывается) — слой прячется, а не остаётся на старом месте поверх чипов и других элементов. При снятии дизлайка на слое проигрывается уборка шваброй: за 0,65 с синяя швабра (деревянная ручка, синий ворс) проходит canvas тремя горизонтальными проходами, стирая краску под головкой через `destination-out` на отдельном canvas с оставшимся пятном (поэтому швабра не оставляет следа), а по завершении слой удаляется и карточка освобождается для нового дизлайка. При смене URL (вкладка, поиск, «Смотреть позже», чипы) и по `yt-navigate-finish` все слои удаляются. Поэтому пятно не пропадает при проигрывании миниатюры, но не «залипает» на других экранах. Движок этой симуляции внутри кода носит гордое имя **PoopEngine4K** — ищите в `content.js` комментарий «POOP ENGINE 4K».
-- `i18n.js` — строки всех языков (ru — исходный, en — резервный, de, es, pt, fr, pl, uk), 2-буквенные коды для выпадающего списка и определение языка по `navigator.languages`; подключается и в меню расширения, и в `content.js` (`content_scripts` → `js`), и в `bridge.js` (i18n.js перечислен в манифесте перед bridge.js в том же ISOLATED-мире).
-- `popup.html`, `popup.css`, `popup.js` — компактное меню расширения (иконка справа вверху браузера): в правом верхнем углу — компактный выпадающий список языков (**AUTO** по умолчанию + **EN, DE, ES, PT, FR, PL, UK**); вкладки «Эффекты» и «О расширении», две карточки в ряд с радиокнопками: «Какашка» и «Без анимации» (по умолчанию). Иконки — отдельные PNG `icons/card-poop.png` и `icons/card-none.png`. Выбор анимации сохраняется в `chrome.storage.local` под ключом `animationId`, выбор языка — под ключом `language` (`auto` или код), громкость — под ключами `soundVolume` и `soundLastVolume`. Новый эффект добавляется записью в массиве `ANIMATIONS` в `popup.js` (плюс реализация в `content.js` и id в `bridge.js`).
-- `fonts/` — локальные веб-шрифты Unbounded (вариативный TTF, основной текст меню и заголовок) и Manrope (woff2, резервный) с лицензиями SIL OFL 1.1; подключаются через `@font-face`, интернет для них не нужен.
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) — сведения об источниках и полные тексты лицензий для Unbounded, Manrope, `poop.mp3`, Material Design Icons и графики `icons/`. Копии OFL-лицензий также лежат в `fonts/OFL-Manrope.txt` и `fonts/OFL-Unbounded.txt`.
-- `bridge.js` (ISOLATED world) — переносит выбранную в меню расширения анимацию из `chrome.storage.local` в `localStorage` страницы YouTube, откуда её читает `content.js` (он работает в MAIN world и не имеет доступа к `chrome.*`); также по событию `ytdl-play-poop-sound` от `content.js` проигрывает `poop.mp3` (звук анимации какашки).
-- Язык: `bridge.js` переносит настройку `language` из `chrome.storage.local` в `localStorage` страницы (`ytdl-dislike-language`: `auto` или код); `content.js` читает её и выбирает язык: явный код — как есть, `auto` — по `navigator.languages` (неподдерживаемый → English). Итоговый код `content.js` передаёт через `window.postMessage` в `bridge.js`, который пишет его в `chrome.storage.local` (`detectedLanguage`) — это значение меню расширения использует при `auto`, потому что в окне расширения Chrome может отдавать в `navigator.languages` только язык интерфейса браузера. При смене языка в меню уже открытые пункты и тосты на вкладках YouTube переключаются без перезагрузки.
-- `_locales/<язык>/messages.json` — локализованные название и описание для `chrome://extensions` (Chrome выбирает по своему языку интерфейса).
-- `manifest.json` — Manifest V3, content scripts `content.js` в `"world": "MAIN"` (нужен доступ к `window.ytcfg` и кукам страницы) и `bridge.js` в изолированном мире, `action.default_popup` для меню расширения, разрешение `storage`, `web_accessible_resources` для `poop.mp3`, без background.
-- `poop.mp3` — звук, который проигрывается вместе с анимацией кала.
-- `icons/` — иконки 16/32/48/128 px.
+- Node tests (Node 18+): `npm test` (or `node tests/run-all.cjs`).
+- Preflight: `npm run validate` (manifest, locales, Chrome limits, versions match).
+- Build: `npm run build` — runs preflight, recreates the loadable folder `youtube-dislike-menu-1.0.0\youtube-dislike-menu` and builds `QDis-<version>.zip` (requires PowerShell on Windows or `pwsh`).
+- Version release: bump the version in `manifest.json`, `popup.html` (fallback `#version`) and `package.json`, then run the build.
+- Browser integration test (headless Chrome, 22 checks, Node 22+): start `node tests/browser/server.cjs`, launch Chrome with `--headless=new --remote-debugging-port=9333 --user-data-dir=<temp dir>`, then run `npm run test:browser`.
 
-Почему `MAIN`-мир: `content.js` работает в контексте страницы YouTube, поэтому видит `window.ytcfg`, может прочитать не-HttpOnly куку `SAPISID` и отправить same-origin запрос с авторизацией — так же, как это делает сам веб-клиент YouTube.
+## License
 
-## Тесты
+Original QDis code, build scripts, tests and documentation are under the **MIT License** — see [LICENSE](LICENSE). Third-party assets keep their own licenses: Unbounded and Manrope fonts — SIL OFL 1.1, `poop.mp3` — CC0 1.0, `thumb_down` Material Design SVG paths — Apache 2.0. Full notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-- Полный Node-набор (Node 18+): `npm test` или `node tests/run-all.cjs`. Он запускает тесты ядра (`videoId`, куки, `SAPISIDHASH`, разбор `/next`), локализации (7 языков, DOM-заглушка попапа, связка `content.js` ↔ `bridge.js`), проверку покрытия Unbounded всех букв и символов интерфейса (`tests/font.test.cjs`), preflight-проверки (`tests/release.test.cjs`) и сборку во временной копии (`tests/build.test.cjs`: очистка загружаемой папки, содержимое ZIP, имена с прямыми слэшами, отсутствие stale-файлов). Для теста сборки нужен PowerShell (`powershell` в Windows или `pwsh`).
-- Отдельная preflight-проверка: `npm run validate` (или `node tools/validate.cjs`). Проверяет файлы из манифеста и `tools/build.ps1`, лимиты Chrome (название ≤75, описание ≤132 символов), полноту `_locales`/`i18n.js` и совпадение версий.
-- Браузерный интеграционный тест (headless Chrome, 22 проверки; нужен Node 22+ из-за глобального `WebSocket`):
-  1. В отдельном терминале: `node tests/browser/server.cjs` (тестовая страница на `http://127.0.0.1:8765`, там же отдаются `popup.html`/`popup.js`/`i18n.js`/`bridge.js` и скрипты расширения).
-  2. Запустить Chrome с `--headless=new --remote-debugging-port=9333 --user-data-dir=<временная папка>`.
-  3. `npm run test:browser` (или `node tests/browser/cdp-test.cjs`).
-  Тест подменяет `fetch` на тестовой странице и проверяет: пункт «Дизлайк» появляется в обоих типах меню и не сохраняет старую доступную подпись; уходят правильные запросы (`/next`, `/like/dislike`, `/like/removelike`, `params`, `SAPISIDHASH`, заголовки клиента); сценарий без входа в аккаунт; зависший запрос обрывается по таймауту; двойной клик не запускает два запроса; анимация рисуется на фиксированном слое в контейнере контента страницы (`pointer-events: none`) с запасом вокруг превью, масса приземляется в центре, капель много (≥20), они покрывают всю сетку 3×3, основная часть брызг внутри превью, а несколько капель вылетают за его пределы; результат остаётся поверх превью и после завершения анимации, слой следует за превью при прокрутке; все пятна удаляются по `yt-navigate-finish` и при смене URL; внешне удалённый слой освобождает свой таймер; «Без анимации» отключает эффект; снятие дизлайка без пятна не анимируется, а при наличии пятна запускает видимую швабру, которая за ~1 с полностью убирает слой и освобождает карточку для нового дизлайка; попап с выпадающим списком языков сохраняет и восстанавливает выбор; `bridge.js` переносит выбор в `localStorage` и реагирует на изменения; необработанных JS-исключений и `console.error` нет. Реальный YouTube в тесте не используется; тест закрывает запущенный им headless Chrome на порту 9333.
-
-## Структура
-
-```
-manifest.json          манифест расширения
-content.js             перехват «⋮», меню, запросы, тосты, анимации на превью
-ytdl-core.js           хелперы: SAPISIDHASH, /next, videoId
-i18n.js                строки всех локализаций и выбор языка
-popup.html/.css/.js    меню расширения (выбор анимации)
-bridge.js              синхронизация выбора из chrome.storage в localStorage
-_locales/              название и описание расширения для chrome://extensions
-    poop.mp3               звук анимации
-LICENSE                MIT License для оригинального кода QDis
-THIRD_PARTY_NOTICES.md сторонние ресурсы и тексты лицензий
-icons/                 иконки 16/32/48/128, логотип и карточки эффектов
-fonts/                 Unbounded (вариативный ttf), Manrope (woff2) + OFL-лицензии
-README.md
-package.json           npm-скрипты validate/test/test:browser/build (без зависимостей)
-tests/                 Node- и браузерные тесты
-tools/build.ps1        preflight, сборка загружаемой папки и ZIP
-tools/validate.cjs     проверка манифеста, локалей, версий и лимитов Chrome
-releases/archive/      история ZIP-релизов
-```
-
-## Лицензия
-
-Исходный код, скрипты сборки, тесты и документация QDis распространяются под **MIT License** — см. [LICENSE](LICENSE). Сторонние ресурсы сохраняют собственные лицензии: шрифты Unbounded и Manrope — SIL OFL 1.1, `poop.mp3` — CC0 1.0, SVG-пути `thumb_down` Material Design — Apache 2.0. Полные уведомления — в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-Растровая графика в `icons/` создана с помощью ChatGPT ImageGen специально для QDis по запросу владельца проекта, не приписывается сторонним авторам и пока не включена в MIT-лицензию — см. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Если что-то не работает
-
-- Пункт не появился: обновите страницу YouTube и проверьте, что расширение включено на `chrome://extensions` (там же видны ошибки расширения).
-- Нет меню расширения: закрепите расширение на панели браузера (иконка «Пазл» → булавка). Меню открывается кликом по иконке расширения.
-- Анимация не играет: проверьте, что в меню расширения выбрана не «Без анимации», карточка с превью видна на экране, а расширение обновлено на `chrome://extensions` (после обновления файлов — кнопка обновления и F5 на вкладке YouTube).
-- «Нужно войти в аккаунт»: войдите в Google-аккаунт на youtube.com.
-- «YouTube отклонил запрос»: попробуйте обновить страницу и повторить; проверьте, что вы не в режиме инкогнито с заблокированными сторонними куками.
-- YouTube часто меняет вёрстку: если пункт перестал появляться после обновления сайта, нужна правка селекторов `VIDEO_RENDERER_SELECTOR` / `findOpenMenus` в `content.js`.
+Raster graphics in `icons/` were created with ChatGPT ImageGen specifically for QDis and are not attributed to third parties; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

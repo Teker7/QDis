@@ -7,7 +7,7 @@
  *
  * Run via:  node tests/browser/cdp-test.cjs
  * (Chrome must already be listening on 127.0.0.1:9333 and the test server on 8765;
- *  see README.md, section «Тесты».)
+ *  see README.md, section "Development".)
  */
 
 const fs = require('node:fs');

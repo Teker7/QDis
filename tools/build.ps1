@@ -7,6 +7,11 @@
 # sources, creates QDis-<version>.zip in the root and checks
 # that the resulting archive is complete and portable.
 #
+# README: the repository README.md is the GitHub version and embeds screenshots
+# from docs/images/. The loaded folder and the ZIP get README.package.md
+# instead, renamed to README.md inside the package, so the package contains no
+# broken image links.
+#
 # Usage (from the project root):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
 #   pwsh tools/build.ps1
@@ -29,8 +34,21 @@ $files = @(
   'poop.mp3',
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
-  'README.md'
+  'README.package.md'
 )
+
+# Package-only renames: source file in the repository -> file name in the
+# loaded folder and in the ZIP.
+$renames = @{
+  'README.package.md' = 'README.md'
+}
+
+function Get-PackageName([string]$file) {
+  if ($renames.ContainsKey($file)) {
+    return $renames[$file]
+  }
+  return $file
+}
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   throw 'Node.js is required for the preflight check (tools/validate.cjs).'
@@ -52,7 +70,8 @@ New-Item -ItemType Directory -Force -Path (Join-Path $loadedDir 'icons') | Out-N
 New-Item -ItemType Directory -Force -Path (Join-Path $loadedDir 'fonts') | Out-Null
 
 foreach ($file in $files) {
-  Copy-Item -LiteralPath (Join-Path $root $file) -Destination $loadedDir -Force
+  $packageName = Get-PackageName $file
+  Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $loadedDir $packageName) -Force
 }
 Copy-Item -Path (Join-Path $root 'icons\*') -Destination (Join-Path $loadedDir 'icons') -Force
 Copy-Item -Path (Join-Path $root 'fonts\*') -Destination (Join-Path $loadedDir 'fonts') -Force
@@ -67,11 +86,21 @@ $stageDir = $stageRoot
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 try {
   foreach ($file in $files) {
-    Copy-Item -LiteralPath (Join-Path $root $file) -Destination $stageDir -Force
+    $packageName = Get-PackageName $file
+    Copy-Item -LiteralPath (Join-Path $root $file) -Destination (Join-Path $stageDir $packageName) -Force
   }
   Copy-Item -Path (Join-Path $root 'icons') -Destination $stageDir -Recurse -Force
   Copy-Item -Path (Join-Path $root 'fonts') -Destination $stageDir -Recurse -Force
   Copy-Item -Path (Join-Path $root '_locales') -Destination $stageDir -Recurse -Force
+
+  # The packaged README must not link to screenshots that are not shipped.
+  $packagedReadme = Get-Content -LiteralPath (Join-Path $stageDir 'README.md') -Raw
+  if ($packagedReadme -match 'docs/images/') {
+    throw 'Packaged README.md references docs/images/ (screenshots are not shipped in the ZIP)'
+  }
+  if ($packagedReadme -match '!\[[^\]]*\]\(') {
+    throw 'Packaged README.md must not embed images (screenshots are not shipped in the ZIP)'
+  }
 
   if (Test-Path -LiteralPath $zipPath) {
     Remove-Item -LiteralPath $zipPath -Force
@@ -113,9 +142,13 @@ try {
     if ($badNames.Count -gt 0) {
       throw ('ZIP contains backslash entry names: ' + ($badNames -join ', '))
     }
-    $forbidden = @($entries | Where-Object { $_ -match '\.zip$' -or $_ -match '(^|/)DO_NOT_OPEN_01\.md$' })
+    $forbidden = @($entries | Where-Object {
+      $_ -match '\.zip$' -or
+      $_ -match '(^|/)DO_NOT_OPEN_01\.md$' -or
+      $_ -match '(^|/)README\.package\.md$'
+    })
     if ($forbidden.Count -gt 0) {
-      throw ('ZIP must not contain archives or internal notes: ' + ($forbidden -join ', '))
+      throw ('ZIP must not contain archives, internal notes or package-only sources: ' + ($forbidden -join ', '))
     }
     $actual = @($entries | Sort-Object)
     $diff = @(Compare-Object -ReferenceObject $expected -DifferenceObject $actual)

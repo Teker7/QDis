@@ -6,6 +6,23 @@
 
 The extension popup (the icon at the top right of the browser) lets you choose an animation played over the video thumbnail when you dislike.
 
+## Preview
+
+![Dislike item in the YouTube video menu](docs/images/dislike-menu.png)
+
+*The "Dislike" item at the top of the "⋮" menu — no need to open the video.*
+
+**Extension settings:**
+
+| Effects | About |
+|:---:|:---:|
+| ![Effects tab: Poop and No animation cards, sound volume slider](docs/images/popup-effects.png) | ![About tab: what QDis does and the version](docs/images/popup-about.png) |
+| *Pick an effect and set the sound volume.* | *What QDis does and the current version.* |
+
+![Animated demo: disliking a video from the YouTube feed](docs/images/demo.gif)
+
+*Demo: disliking a video straight from the feed.*
+
 ## Features
 
 - **Dislike without opening the video**: in the feed, search, recommendations, history, playlists and channel pages — "⋮" → **Dislike**.

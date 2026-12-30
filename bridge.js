@@ -175,7 +175,4 @@
   window.addEventListener('ytdl-play-poop-sound', function () {
     playBundledSound('poop.mp3');
   });
-  window.addEventListener('ytdl-play-mocha-sound', function () {
-    playBundledSound('mocha.mp3');
-  });
 })();

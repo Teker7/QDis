@@ -14,7 +14,7 @@
   "permissions": ["storage"],
   "web_accessible_resources": [
     {
-      "resources": ["poop.mp3", "mocha.mp3"],
+      "resources": ["poop.mp3"],
       "matches": ["https://www.youtube.com/*"]
     }
   ],

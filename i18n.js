@@ -90,11 +90,8 @@
       popupAboutItem3: 'Единственное разрешение — «storage». Фонового процесса и лишних запросов нет.',
       popupAboutVersion: 'Версия расширения',
       popupAboutNote: 'Не является официальным продуктом YouTube / Google.',
-      popupLanguageDesc: 'Язык меню расширения и пункта «Дизлайк» в меню YouTube.',
       popupLangAuto: 'Автоматически',
       popupLangAutoHint: 'По языку браузера',
-      popupLanguageHint:
-      '«Автоматически» выбирает язык по языку браузера: если он не поддерживается, используется английский.',
       popupNamePoop: 'Какашка',
       popupNameNone: 'Без анимации',
       popupTitlePoop: 'Какашка падает на превью',
@@ -136,11 +133,8 @@
       popupAboutItem3: 'The only permission is “storage”. No background process and no extra requests.',
       popupAboutVersion: 'Extension version',
       popupAboutNote: 'Not an official YouTube / Google product.',
-      popupLanguageDesc: 'The language of the extension menu and of the “Dislike” item in the YouTube menu.',
       popupLangAuto: 'Automatic',
       popupLangAutoHint: 'Browser language',
-      popupLanguageHint:
-      '“Automatic” picks the language from your browser; unsupported languages fall back to English.',
       popupNamePoop: 'Poop',
       popupNameNone: 'No animation',
       popupTitlePoop: 'Poop drops onto the preview',
@@ -182,11 +176,8 @@
       popupAboutItem3: 'Einzige Berechtigung ist „storage“. Kein Hintergrundprozess und keine unnötigen Anfragen.',
       popupAboutVersion: 'Version der Erweiterung',
       popupAboutNote: 'Kein offizielles Produkt von YouTube / Google.',
-      popupLanguageDesc: 'Sprache des Erweiterungsmenüs und des Eintrags „Mag ich nicht“ im YouTube-Menü.',
       popupLangAuto: 'Automatisch',
       popupLangAutoHint: 'Browsersprache',
-      popupLanguageHint:
-      '„Automatisch“ wählt die Sprache der Browsersprache; nicht unterstützte Sprachen fallen auf Englisch zurück.',
       popupNamePoop: 'Kacke',
       popupNameNone: 'Keine Animation',
       popupTitlePoop: 'Kacke fällt auf das Vorschaubild',
@@ -228,11 +219,8 @@
       popupAboutItem3: 'El único permiso es «storage». Sin proceso en segundo plano ni solicitudes innecesarias.',
       popupAboutVersion: 'Versión de la extensión',
       popupAboutNote: 'No es un producto oficial de YouTube / Google.',
-      popupLanguageDesc: 'Idioma del menú de la extensión y de la opción «No me gusta» en el menú de YouTube.',
       popupLangAuto: 'Automático',
       popupLangAutoHint: 'Idioma del navegador',
-      popupLanguageHint:
-      '«Automático» elige el idioma según el navegador; los idiomas no admitidos usan el inglés.',
       popupNamePoop: 'Caca',
       popupNameNone: 'Sin animación',
       popupTitlePoop: 'Caca que cae sobre la vista previa',
@@ -274,11 +262,8 @@
       popupAboutItem3: 'A única permissão é «storage». Sem processo em segundo plano e sem solicitações extras.',
       popupAboutVersion: 'Versão da extensão',
       popupAboutNote: 'Não é um produto oficial do YouTube / Google.',
-      popupLanguageDesc: 'Idioma do menu da extensão e do item «Não gostei» no menu do YouTube.',
       popupLangAuto: 'Automático',
       popupLangAutoHint: 'Idioma do navegador',
-      popupLanguageHint:
-      '«Automático» escolhe o idioma pelo navegador; idiomas não suportados usam o inglês.',
       popupNamePoop: 'Cocô',
       popupNameNone: 'Sem animação',
       popupTitlePoop: 'Cocô caindo na miniatura',
@@ -320,11 +305,8 @@
       popupAboutItem3: 'Seule autorisation : « storage ». Pas de processus de fond ni de requêtes inutiles.',
       popupAboutVersion: 'Version de l’extension',
       popupAboutNote: 'N’est pas un produit officiel de YouTube / Google.',
-      popupLanguageDesc: 'Langue du menu de l’extension et de l’élément « Je n’aime pas » dans le menu YouTube.',
       popupLangAuto: 'Automatique',
       popupLangAutoHint: 'Langue du navigateur',
-      popupLanguageHint:
-      '« Automatique » choisit la langue selon le navigateur ; les langues non prises en charge utilisent l’anglais.',
       popupNamePoop: 'Caca',
       popupNameNone: 'Sans animation',
       popupTitlePoop: 'Caca qui tombe sur la miniature',
@@ -366,11 +348,8 @@
       popupAboutItem3: 'Jedyne uprawnienie to „storage”. Brak procesu w tle i zbędnych zapytań.',
       popupAboutVersion: 'Wersja rozszerzenia',
       popupAboutNote: 'Nie jest to oficjalny produkt YouTube / Google.',
-      popupLanguageDesc: 'Język menu rozszerzenia i pozycji „Nie podoba mi się” w menu YouTube.',
       popupLangAuto: 'Automatycznie',
       popupLangAutoHint: 'Język przeglądarki',
-      popupLanguageHint:
-      '„Automatycznie” wybiera język według przeglądarki; nieobsługiwane języki używają angielskiego.',
       popupNamePoop: 'Kupka',
       popupNameNone: 'Bez animacji',
       popupTitlePoop: 'Kupka spadająca na miniaturę',
@@ -412,11 +391,8 @@
       popupAboutItem3: 'Єдиний дозвіл — «storage». Фонового процесу й зайвих запитів немає.',
       popupAboutVersion: 'Версія розширення',
       popupAboutNote: 'Не є офіційним продуктом YouTube / Google.',
-      popupLanguageDesc: 'Мова меню розширення та пункту «Не подобається» в меню YouTube.',
       popupLangAuto: 'Автоматично',
       popupLangAutoHint: 'Мова браузера',
-      popupLanguageHint:
-      '«Автоматично» вибирає мову за мовою браузера; якщо вона не підтримується, використовується англійська.',
       popupNamePoop: 'Какашка',
       popupNameNone: 'Без анімації',
       popupTitlePoop: 'Какашка падає на превʼю',
@@ -485,55 +461,6 @@
     return STRINGS[FALLBACK][key] || key;
   }
 
-  /**
-   * Picks the language for the YouTube page from the browser's preferred
-   * languages; anything unsupported falls back to English.
-   *
-   * @param {readonly string[]|string|undefined} languages navigator.languages
-   * @returns {string} a supported language code, or FALLBACK
-   */
-  function detectYouTubeLanguage(languages) {
-    return detectLanguage(languages);
-  }
-
-  /**
-   * Picks the language from an Accept-Language style header value
-   * ("uk-UA,uk;q=0.9,en;q=0.8"). Needed by background.js, because Chrome made
-   * navigator.languages report only the UI locale there, while the network
-   * header still carries the user's full language preference list. Entries
-   * with q=0 are skipped and the rest are ordered by q (stable for ties).
-   *
-   * @param {unknown} header
-   * @returns {string} a supported language code, or "" when none matched
-   */
-  function detectLanguageFromHeader(header) {
-    if (typeof header !== 'string' || !header) return '';
-    const entries = [];
-    header.split(',').forEach(function (part, index) {
-      const pieces = part.trim().split(';');
-      const tag = pieces[0] ? pieces[0].trim() : '';
-      if (!tag || tag === '*') return;
-      let q = 1;
-      for (let i = 1; i < pieces.length; i += 1) {
-        const match = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(pieces[i]);
-        if (match) {
-          const parsed = parseFloat(match[1]);
-          if (!isNaN(parsed)) q = parsed;
-        }
-      }
-      if (q <= 0) return;
-      entries.push({ tag: tag, q: q, index: index });
-    });
-    entries.sort(function (a, b) {
-      return b.q - a.q || a.index - b.index;
-    });
-    for (let i = 0; i < entries.length; i += 1) {
-      const code = normalizeLanguage(entries[i].tag);
-      if (code) return code;
-    }
-    return '';
-  }
-
   return {
     FALLBACK: FALLBACK,
     AUTO: AUTO,
@@ -543,8 +470,6 @@
     STRINGS: STRINGS,
     normalizeLanguage: normalizeLanguage,
     detectLanguage: detectLanguage,
-    detectYouTubeLanguage: detectYouTubeLanguage,
-    detectLanguageFromHeader: detectLanguageFromHeader,
     resolveLanguage: resolveLanguage,
     translate: translate
   };

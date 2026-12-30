@@ -56,19 +56,6 @@ test('detectLanguage follows the browser preference list and falls back to Engli
   assert.equal(I18n.detectLanguage(null), 'en');
 });
 
-test('detectLanguageFromHeader reads Accept-Language values, ordered by q', () => {
-  assert.equal(I18n.detectLanguageFromHeader('de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7'), 'de');
-  assert.equal(I18n.detectLanguageFromHeader('en-US,en;q=0.9'), 'en');
-  assert.equal(I18n.detectLanguageFromHeader('zh-CN,zh;q=0.9,es-ES;q=0.8'), 'es');
-  assert.equal(I18n.detectLanguageFromHeader('fr-CA;q=0.5,en;q=0.9'), 'en');
-  // q=0 means "not acceptable": skip it.
-  assert.equal(I18n.detectLanguageFromHeader('uk;q=0,pl;q=0.8'), 'pl');
-  assert.equal(I18n.detectLanguageFromHeader('ja,zh;q=0.9'), '');
-  assert.equal(I18n.detectLanguageFromHeader(''), '');
-  assert.equal(I18n.detectLanguageFromHeader(null), '');
-  assert.equal(I18n.detectLanguageFromHeader('*'), '');
-});
-
 test('translate returns the language string, falling back to English and to the key', () => {
   assert.equal(I18n.translate('en', 'menuDislike'), 'Dislike');
   assert.equal(I18n.translate('de', 'toastDisliked'), 'Dislike gesetzt.');

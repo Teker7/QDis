@@ -24,7 +24,6 @@ $files = @(
   'popup.js',
   'ytdl-core.js',
   'poop.mp3',
-  'mocha.mp3',
   'README.md'
 )
 

@@ -928,9 +928,10 @@
    * Every run is different: the log's lumps, its rotation angle, the spin
    * while falling and the number/size/position of the droplets are random.
    *
-   * The splatter is rendered on its own fixed layer attached to <body> and
-   * positioned above the preview (with extra padding around it), NOT inside
-   * the thumbnail. That way it stays visible when YouTube plays the hover
+   * The splatter is rendered on its own fixed layer in the page content layer
+   * (or <body> on Shorts / as fallback), positioned above the preview (with
+   * extra padding around it), NOT inside the thumbnail. That way it stays
+   * visible when YouTube plays the hover
    * preview video over the thumbnail and does not disappear when YouTube
    * re-renders the thumbnail's contents. Droplets may land a little outside
    * the preview, inside the padded layer.

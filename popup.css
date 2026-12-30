@@ -373,10 +373,6 @@ main {
   gap: 8px;
 }
 
-.option-radio {
-  margin-top: 8px;
-}
-
 .option-icon {
   flex: 0 0 auto;
   width: 34px;

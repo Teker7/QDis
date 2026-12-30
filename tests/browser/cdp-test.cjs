@@ -783,7 +783,9 @@ async function main() {
     window.__restoreTimeout = function () { window.setTimeout = originalSetTimeout; };
     window.setTimeout = function (fn, ms) {
       const rest = Array.prototype.slice.call(arguments, 2);
-      return originalSetTimeout.apply(window, [fn, ms === 15000 ? 30 : ms].concat(rest));
+      // The rating request timeout is the only long timer in this scenario;
+      // accelerate it without touching the 500 ms animation delay or toasts.
+      return originalSetTimeout.apply(window, [fn, ms >= 5000 ? 30 : ms].concat(rest));
     };
   })()`);
   await click('#kebab7');

@@ -40,6 +40,9 @@ function makeValidFixture() {
   write(root, 'icon.png', 'icon');
   write(root, 'content.js', 'console.log("ok");\n');
   write(root, 'sound.mp3', 'sound');
+  write(root, 'THIRD_PARTY_NOTICES.md', 'Third-party notices.\n');
+  write(root, 'fonts/OFL-Manrope.txt', 'OFL\n');
+  write(root, 'fonts/OFL-Unbounded.txt', 'OFL\n');
   write(
     root,
     'popup.html',
@@ -66,7 +69,11 @@ function makeValidFixture() {
       extDescription: { message: 'Короткое описание.' }
     })
   );
-  write(root, 'tools/build.ps1', "$files = @(\n  'content.js'\n)\n");
+  write(
+    root,
+    'tools/build.ps1',
+    "$files = @(\n  'content.js'\n  'THIRD_PARTY_NOTICES.md'\n)\n"
+  );
   return root;
 }
 
@@ -141,5 +148,26 @@ test('the retired mocha/splash/pee code is gone from the shipped runtime', () =>
     assert.equal(source.includes('mocha'), false, file + ' still mentions mocha');
     assert.equal(source.includes('playsplashanimation'), false, file + ' still has splash code');
     assert.equal(source.includes('playpeeanimation'), false, file + ' still has pee code');
+  }
+});
+
+test('third-party notices cover Unbounded, Manrope and poop.mp3 with full licenses', () => {
+  const notice = fs.readFileSync(path.join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8');
+  for (const expected of [
+    'Unbounded',
+    'The Unbounded Project Authors',
+    'https://github.com/googlefonts/unbounded',
+    'Manrope',
+    'The Manrope Project Authors',
+    'https://github.com/googlefonts/manrope',
+    'Breviceps',
+    'https://freesound.org/people/Breviceps/',
+    'Creative Commons CC0 1.0 Universal',
+    'https://creativecommons.org/publicdomain/zero/1.0/legalcode',
+    'SIL OPEN FONT LICENSE Version 1.1',
+    'Statement of Purpose',
+    '4. Limitations and Disclaimers.'
+  ]) {
+    assert.ok(notice.includes(expected), 'THIRD_PARTY_NOTICES.md is missing: ' + expected);
   }
 });

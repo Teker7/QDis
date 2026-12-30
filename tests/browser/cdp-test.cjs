@@ -893,6 +893,10 @@ async function main() {
     ),
     'popup page did not load'
   );
+  assert.ok(
+    await waitFor('document.fonts && document.fonts.status === "loaded"'),
+    'bundled web fonts did not load'
+  );
 
   const popupInitial = await evaluate(`(() => ({
     title: document.querySelector('.title') && document.querySelector('.title').textContent,
@@ -902,7 +906,9 @@ async function main() {
     iconCount: document.querySelectorAll('.option-icon svg, .option-icon img').length,
     hasFooter: !!document.querySelector('.footer'),
     hasSectionTitle: !!document.querySelector('#panel-effects .section-title'),
-    cssLoaded: getComputedStyle(document.body).width === '340px'
+    cssLoaded: getComputedStyle(document.body).width === '340px',
+    fontFamily: getComputedStyle(document.body).fontFamily,
+    unboundedReady: document.fonts.check('12px Unbounded')
   }))()`);
   assert.equal(popupInitial.title, 'YouTube QDis');
   assert.deepEqual(popupInitial.options, ['poop', 'none']);
@@ -912,6 +918,11 @@ async function main() {
   assert.equal(popupInitial.hasFooter, false, 'the «Сейчас:» footer must be removed');
   assert.equal(popupInitial.hasSectionTitle, false, 'the effects panel must not repeat the «Анимация при дизлайке» heading');
   assert.equal(popupInitial.cssLoaded, true, 'popup.css did not apply');
+  assert.ok(
+    popupInitial.fontFamily.indexOf('Unbounded') === 0,
+    'the popup body must use the bundled Unbounded font: ' + popupInitial.fontFamily
+  );
+  assert.equal(popupInitial.unboundedReady, true, 'the bundled Unbounded variable font was not loaded');
 
   // Tabs: «Эффекты» is open by default, «О расширении» switches the panel.
   await evaluate(`document.getElementById('tab-about').click()`);

@@ -52,6 +52,10 @@ function validateProject(root) {
     fail('manifest.json: некорректная версия "' + manifest.version + '"');
   }
 
+  requireFile('THIRD_PARTY_NOTICES.md', 'third-party notices');
+  requireFile('fonts/OFL-Manrope.txt', 'third-party notices');
+  requireFile('fonts/OFL-Unbounded.txt', 'third-party notices');
+
   // Все файлы, на которые ссылается манифест.
   Object.values(manifest.icons || {}).forEach(function (file) {
     requireFile(file, 'manifest.icons');
@@ -149,6 +153,9 @@ function validateProject(root) {
         return match[1];
       });
       if (listed.length === 0) fail('tools/build.ps1: список $files пуст');
+      if (!listed.includes('THIRD_PARTY_NOTICES.md')) {
+        fail('tools/build.ps1: THIRD_PARTY_NOTICES.md не попадает в распространяемый пакет');
+      }
       listed.forEach(function (file) {
         requireFile(file, 'tools/build.ps1 $files');
       });

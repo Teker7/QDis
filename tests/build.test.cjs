@@ -19,6 +19,7 @@ const RUNTIME_FILES = [
   'popup.js',
   'ytdl-core.js',
   'poop.mp3',
+  'THIRD_PARTY_NOTICES.md',
   'README.md'
 ];
 
@@ -114,6 +115,11 @@ test(
       assert.equal(names.some((name) => /mocha|tests\/|tools\/|docs\//.test(name)), false);
       assert.ok(names.includes('youtube-dislike-menu/manifest.json'));
       assert.ok(names.includes('youtube-dislike-menu/poop.mp3'));
+      assert.ok(names.includes('youtube-dislike-menu/THIRD_PARTY_NOTICES.md'));
+      assert.ok(names.includes('youtube-dislike-menu/fonts/OFL-Manrope.txt'));
+      assert.ok(names.includes('youtube-dislike-menu/fonts/OFL-Unbounded.txt'));
+      assert.ok(names.includes('youtube-dislike-menu/fonts/unbounded-variable.ttf'));
+      assert.equal(names.some((name) => /stapel|unbounded-(cyrillic|latin)/.test(name)), false);
       assert.ok(names.includes('youtube-dislike-menu/_locales/en/messages.json'));
 
       const loaded = path.join(destination, 'youtube-dislike-menu-1.0.0', 'youtube-dislike-menu');

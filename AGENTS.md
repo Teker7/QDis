@@ -10,7 +10,7 @@ youtube-dislike-menu-1.0.0\youtube-dislike-menu
 
 **Не только корень проекта!** Корневая папка — это исходники; вложенная папка полностью генерируется сборкой. После любых правок нужно:
 
-1. Поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json` (например, `1.21.0` → `1.22.0`).
+1. Поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json` (например, `1.22.1` → `1.22.2`).
 2. Запустить из корня проекта: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` (в этом окружении нет команды `pwsh`, есть Windows PowerShell). Скрипт сначала запускает `node tools/validate.cjs`, затем полностью пересоздаёт загружаемую папку `youtube-dislike-menu-1.0.0\youtube-dislike-menu` (удаляя stale-файлы) и собирает `youtube-dislike-menu-<версия>.zip` с именами через `/`.
 3. Сообщить пользователю: нажать «Обновить» в `chrome://extensions` (там должна появиться новая версия) и обновить вкладку YouTube (F5).
 
@@ -21,6 +21,12 @@ youtube-dislike-menu-1.0.0\youtube-dislike-menu
 - `poop.mp3` лежит в корне и в загружаемой папке; в `manifest.json` объявлен в `web_accessible_resources` для `https://www.youtube.com/*`.
 - `content.js` работает в MAIN world и не может обращаться к `chrome.*`, поэтому он шлёт DOM-событие `ytdl-play-poop-sound`, а `bridge.js` (ISOLATED world) по нему проигрывает `poop.mp3`.
 - Звук запускается не в начале анимации, а в момент приземления: событие отправляется из `step()` в ветке `if (z <= 0)` (когда `impacted` становится `true`), через `playPoopSound()` ровно один раз.
+
+## Лицензии сторонних ресурсов
+
+- Сведения об источниках и полные тексты лицензий лежат в `THIRD_PARTY_NOTICES.md`; копии OFL — в `fonts/OFL-Manrope.txt` и `fonts/OFL-Unbounded.txt`.
+- `THIRD_PARTY_NOTICES.md` и `fonts/*` входят в загружаемую папку и ZIP; `npm run validate` проверяет их наличие и попадание уведомлений в список сборки.
+- При замене шрифта или звука обновляйте `THIRD_PARTY_NOTICES.md` и соответствующие файлы лицензий.
 
 ## Проверки
 

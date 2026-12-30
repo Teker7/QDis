@@ -53,9 +53,9 @@
     <div class="card">
       <ytd-rich-item-renderer>
         <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
-        <a href="/watch?v=ddddddddddd">Extra animation card video</a>
+        <a href="/watch?v=eeeeeeeeeee">Language card video</a>
         <ytd-menu-renderer>
-          <button class="kebab" id="kebab5" aria-label="Ещё" data-kind="classic">⋮</button>
+          <button class="kebab" id="kebab6" aria-label="Ещё" data-kind="classic">⋮</button>
         </ytd-menu-renderer>
       </ytd-rich-item-renderer>
     </div>
@@ -63,9 +63,9 @@
     <div class="card">
       <ytd-rich-item-renderer>
         <ytd-thumbnail style="display:block;width:300px;height:170px;background:#333;"></ytd-thumbnail>
-        <a href="/watch?v=eeeeeeeeeee">Splash animation card video</a>
+        <a href="/watch?v=fffffffffff">Request-handling card video</a>
         <ytd-menu-renderer>
-          <button class="kebab" id="kebab6" aria-label="Ещё" data-kind="classic">⋮</button>
+          <button class="kebab" id="kebab7" aria-label="Ещё" data-kind="classic">⋮</button>
         </ytd-menu-renderer>
       </ytd-rich-item-renderer>
     </div>
@@ -151,6 +151,8 @@
       window.ytcfg = { get: function (key) { return CFG[key]; } };
 
       window.__requests = [];
+      window.__ratingDelayMs = 0;
+      window.__hangRatingFor = '';
       var realFetch = window.fetch.bind(window);
       window.fetch = function (url, options) {
         options = options || {};
@@ -176,6 +178,28 @@
           }));
         }
         if (record.url.indexOf('/youtubei/v1/like/') !== -1) {
+          var target = record.body && record.body.target ? record.body.target.videoId : '';
+          if (window.__hangRatingFor && target === window.__hangRatingFor) {
+            return new Promise(function (resolve, reject) {
+              if (options.signal) {
+                options.signal.addEventListener('abort', function () {
+                  var error = new Error('aborted');
+                  error.name = 'AbortError';
+                  reject(error);
+                });
+              }
+            });
+          }
+          if (window.__ratingDelayMs > 0) {
+            return new Promise(function (resolve) {
+              window.setTimeout(function () {
+                resolve(new Response('{}', {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json' }
+                }));
+              }, window.__ratingDelayMs);
+            });
+          }
           return Promise.resolve(new Response('{}', {
             status: 200,
             headers: { 'Content-Type': 'application/json' }
@@ -207,6 +231,8 @@
           list.style.cssText = 'display:flex;flex-direction:column;';
 
           var sample = document.createElement('yt-list-item-view-model');
+          sample.setAttribute('aria-label', 'Не интересует');
+          sample.setAttribute('title', 'Не интересует');
           sample.innerHTML =
             '<div class="row" style="display:flex;align-items:center;height:40px;gap:16px;padding:0 16px;">' +
             '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M0 0h24v24H0z"></path></svg>' +

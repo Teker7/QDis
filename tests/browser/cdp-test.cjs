@@ -99,7 +99,23 @@ function createClient(wsUrl) {
 async function main() {
   const target = await getPageTarget();
   const client = await createClient(target.webSocketDebuggerUrl);
-  const { send, evaluate } = client;
+  const { send, evaluate, on } = client;
+  const pageExceptions = [];
+  const consoleErrors = [];
+  on('Runtime.exceptionThrown', (params) => {
+    const details = params.exceptionDetails || {};
+    pageExceptions.push(
+      (details.exception && details.exception.description) || details.text || 'unknown exception'
+    );
+  });
+  on('Runtime.consoleAPICalled', (params) => {
+    if (params.type !== 'error') return;
+    consoleErrors.push(
+      (params.args || [])
+        .map((arg) => (arg.value !== undefined ? String(arg.value) : arg.description || ''))
+        .join(' ')
+    );
+  });
 
   await send('Page.enable');
   await send('Runtime.enable');
@@ -321,6 +337,8 @@ async function main() {
       svgPath: el.querySelector('svg.ytdl-menu-icon path') ? el.querySelector('svg.ytdl-menu-icon path').getAttribute('d') : '',
       parentTag: el.parentElement.tagName,
       isFirstChild: list.firstElementChild === el,
+      ariaLabel: el.getAttribute('aria-label'),
+      title: el.getAttribute('title'),
       originals
     };
   })()`);
@@ -336,6 +354,8 @@ async function main() {
   assert.equal(cloned.svgPath, THUMB_DOWN_OUTLINE, 'new-style menu must start with the outlined icon');
   assert.equal(cloned.parentTag, 'YT-LIST-VIEW-MODEL');
   assert.equal(cloned.isFirstChild, true, 'the menu item should be the first entry in the menu');
+  assert.equal(cloned.ariaLabel, 'Дизлайк', 'the cloned row must not keep the old accessible name');
+  assert.equal(cloned.title, null, 'the cloned row must not keep the old tooltip/title');
   assert.deepEqual(cloned.originals, ['Не интересует', 'Скачать']);
 
   await hover('yt-menu-popup-view-model [data-ytdl-item]');
@@ -707,59 +727,110 @@ async function main() {
   pass('navigation: changing the URL (tab/chip switch) clears all splatters');
 
   /* ------------------------------------------------------------------ */
-  /* 7c. Lightweight extra effect: «Брызги»                              */
+  /* 7c. An overlay removed by YouTube must release its timers          */
   /* ------------------------------------------------------------------ */
-  const overlayAnimationIs = (kebab, id) =>
-    `(() => {
-      const host = (${overlayOn(kebab)});
-      return !!host && host.getAttribute('data-ytdl-animation') === ${JSON.stringify(id)};
-    })()`;
+  await evaluate(`(() => {
+    window.__trackedIntervals = new Set();
+    const originalSet = window.setInterval.bind(window);
+    const originalClear = window.clearInterval.bind(window);
+    window.__restoreIntervalTracking = function () {
+      window.setInterval = originalSet;
+      window.clearInterval = originalClear;
+    };
+    window.setInterval = function (fn, delay) {
+      const id = originalSet(fn, delay);
+      window.__trackedIntervals.add(id);
+      return id;
+    };
+    window.clearInterval = function (id) {
+      window.__trackedIntervals.delete(id);
+      return originalClear(id);
+    };
+  })()`);
+  await click('#kebab1');
+  assert.ok(
+    await waitFor('!!document.querySelector("ytd-popup-container [data-ytdl-item]")'),
+    'menu item missing for the cleanup check'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor('!!(' + overlayOn('kebab1') + ')'),
+    'splatter for the cleanup check was not created'
+  );
+  assert.equal(
+    await evaluate('window.__trackedIntervals.size'),
+    1,
+    'the splatter must have its positioning timer'
+  );
+  await evaluate(`(${overlayOn('kebab1')}).remove()`);
+  await sleep(700);
+  assert.equal(
+    await evaluate('window.__trackedIntervals.size'),
+    0,
+    'removing the overlay externally must clear its interval'
+  );
+  await evaluate('window.__restoreIntervalTracking()');
+  pass('animation: an overlay removed by the page releases its positioning timer');
 
-  async function checkSimpleEffect(kebab, id, videoId) {
-    await evaluate(`localStorage.setItem("ytdl-dislike-animation", ${JSON.stringify(id)})`);
-    assert.equal(
-      await evaluate('!!(' + overlayOn(kebab) + ')'),
-      false,
-      kebab + ' must not be painted before its dislike'
-    );
-    await click('#' + kebab);
-    assert.ok(
-      await waitFor('!!document.querySelector("ytd-popup-container [data-ytdl-item]")'),
-      'menu item missing for ' + kebab
-    );
-    await click('ytd-popup-container [data-ytdl-item]');
-    assert.ok(
-      await waitFor(
-        'window.__requests.some(r => r.url.includes("/like/dislike") && r.body && r.body.target.videoId === ' +
-          JSON.stringify(videoId) + ')'
-      ),
-      'dislike request for ' + kebab + ' was not sent'
-    );
-    assert.ok(
-      await waitFor(overlayAnimationIs(kebab, id)),
-      'overlay for «' + id + '» did not appear over the preview'
-    );
-    await sleep(1000);
-    const info = await evaluate(`(() => {
-      const host = (${overlayOn(kebab)});
-      const canvas = host && host.shadowRoot.querySelector('canvas');
-      if (!canvas) return null;
-      const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-      let painted = 0;
-      for (let i = 3; i < data.length; i += 4) if (data[i] > 40) painted += 1;
-      return {
-        animation: host.getAttribute('data-ytdl-animation'),
-        painted: painted,
-        stillThere: host.isConnected,
-        pointerEvents: getComputedStyle(host).pointerEvents
-      };
-    })()`);
-    assert.ok(info, 'overlay disappeared for ' + id);
-    assert.equal(info.animation, id);
-    assert.equal(info.stillThere, true, 'the effect must stay over the preview until reload');
-    assert.equal(info.pointerEvents, 'none', 'the effect must not block clicks');
-    assert.ok(info.painted > 80, 'the ' + id + ' effect should paint visible particles: ' + JSON.stringify(info));
-  }
+  /* ------------------------------------------------------------------ */
+  /* 7d. A hanging rating request times out; double clicks do not race   */
+  /* ------------------------------------------------------------------ */
+  await evaluate(
+    'localStorage.setItem("ytdl-dislike-animation", "none"); window.__hangRatingFor = "fffffffffff"; window.__ratingDelayMs = 0'
+  );
+  await evaluate(`(() => {
+    const originalSetTimeout = window.setTimeout;
+    window.__restoreTimeout = function () { window.setTimeout = originalSetTimeout; };
+    window.setTimeout = function (fn, ms) {
+      const rest = Array.prototype.slice.call(arguments, 2);
+      return originalSetTimeout.apply(window, [fn, ms === 15000 ? 30 : ms].concat(rest));
+    };
+  })()`);
+  await click('#kebab7');
+  assert.ok(
+    await waitFor('!!document.querySelector("ytd-popup-container [data-ytdl-item]")'),
+    'menu item missing for the timeout check'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor(
+      'document.querySelector(".ytdl-toast") && document.querySelector(".ytdl-toast").textContent.indexOf("Нет связи") !== -1',
+      1500
+    ),
+    'a hanging rating request must time out and show the network error'
+  );
+  await evaluate('window.__restoreTimeout(); window.__hangRatingFor = ""');
+  pass('requests: a hanging rating request aborts by timeout and shows an error toast');
+
+  const countsBeforeRace = await evaluate(`(() => ({
+    next: window.__requests.filter(r => r.url.includes("/next") && r.body && r.body.videoId === "fffffffffff").length,
+    dislike: window.__requests.filter(r => r.url.includes("/like/dislike") && r.body && r.body.target && r.body.target.videoId === "fffffffffff").length
+  }))()`);
+  await evaluate('window.__ratingDelayMs = 250');
+  await click('#kebab7');
+  assert.ok(
+    await waitFor('!!document.querySelector("ytd-popup-container [data-ytdl-item]")'),
+    'menu item missing for the double-click check'
+  );
+  await evaluate(`(() => {
+    const item = document.querySelector('ytd-popup-container [data-ytdl-item]');
+    item.click();
+    item.click();
+  })()`);
+  await sleep(120);
+  const countsAfterRace = await evaluate(`(() => ({
+    next: window.__requests.filter(r => r.url.includes("/next") && r.body && r.body.videoId === "fffffffffff").length,
+    dislike: window.__requests.filter(r => r.url.includes("/like/dislike") && r.body && r.body.target && r.body.target.videoId === "fffffffffff").length
+  }))()`);
+  assert.equal(countsAfterRace.next, countsBeforeRace.next + 1, 'a double click must send one /next request');
+  assert.equal(
+    countsAfterRace.dislike,
+    countsBeforeRace.dislike + 1,
+    'a double click must send one rating request'
+  );
+  await sleep(400);
+  await evaluate('window.__ratingDelayMs = 0');
+  pass('requests: a double click on the same video is guarded by an in-flight lock');
 
   /* ------------------------------------------------------------------ */
   /* 8. Extension popup menu (top-right corner of the browser)           */
@@ -829,7 +900,7 @@ async function main() {
     iconCount: document.querySelectorAll('.option-icon svg, .option-icon img').length,
     hasFooter: !!document.querySelector('.footer'),
     hasSectionTitle: !!document.querySelector('#panel-effects .section-title'),
-    cssLoaded: getComputedStyle(document.body).width === '400px'
+    cssLoaded: getComputedStyle(document.body).width === '340px'
   }))()`);
   assert.equal(popupInitial.title, 'YouTube QDis');
   assert.deepEqual(popupInitial.options, ['poop', 'none']);
@@ -891,63 +962,90 @@ async function main() {
   /* ------------------------------------------------------------------ */
   const langState = await evaluate(`(() => ({
     tabCount: document.querySelectorAll('.tab').length,
-    langs: Array.from(document.querySelectorAll('.lang')).map(b => b.getAttribute('data-lang')),
-    names: Array.from(document.querySelectorAll('.lang .lang-name')).map(n => n.textContent),
-    selected: Array.from(document.querySelectorAll('.lang[aria-checked="true"]')).map(b => b.getAttribute('data-lang')),
-    titleShown: document.getElementById('panel-language').hidden === false,
+    buttonLabel: document.getElementById('lang-current').textContent,
+    expanded: document.getElementById('lang-button').getAttribute('aria-expanded'),
+    menuHidden: document.getElementById('lang-menu').hidden,
+    options: Array.from(document.querySelectorAll('.lang-option')).map(b => ({
+      value: b.getAttribute('data-lang'),
+      text: b.textContent,
+      selected: b.getAttribute('aria-selected')
+    })),
     htmlLang: document.documentElement.lang
   }))()`);
-  assert.equal(langState.tabCount, 3, 'popup must have three tabs');
-  assert.deepEqual(langState.langs, ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk']);
-  assert.equal(langState.names[0], 'Автоматически');
-  assert.equal(langState.names[1], 'English');
-  assert.deepEqual(langState.selected, ['auto'], 'auto must be selected by default');
+  assert.equal(langState.tabCount, 2, 'popup must have two tabs');
+  assert.equal(langState.buttonLabel, 'AUTO');
+  assert.equal(langState.expanded, 'false');
+  assert.equal(langState.menuHidden, true, 'the language dropdown must be closed initially');
+  assert.deepEqual(
+    langState.options.map((o) => o.value),
+    ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk']
+  );
+  assert.deepEqual(
+    langState.options.map((o) => o.text),
+    ['AUTO', 'EN', 'DE', 'ES', 'PT', 'FR', 'PL', 'UK']
+  );
+  assert.deepEqual(
+    langState.options.filter((o) => o.selected === 'true').map((o) => o.value),
+    ['auto'],
+    'auto must be selected by default'
+  );
   assert.equal(langState.htmlLang, 'ru', 'auto must resolve to Russian for a Russian browser');
-  assert.equal(langState.titleShown, false, 'language panel must be hidden until its tab is opened');
 
-  await evaluate(`document.getElementById('tab-language').click()`);
-  const languagePanel = await evaluate(`(() => ({
-    visible: !document.getElementById('panel-language').hidden,
-    effectsHidden: document.getElementById('panel-effects').hidden,
-    aboutHidden: document.getElementById('panel-about').hidden,
-    selectedTab: document.querySelector('.tab[aria-selected="true"]').getAttribute('data-tab')
+  // The picker is a dropdown in the header, not a third tab.
+  await evaluate(`document.getElementById('lang-button').click()`);
+  const langMenuState = await evaluate(`(() => ({
+    open: !document.getElementById('lang-menu').hidden,
+    expanded: document.getElementById('lang-button').getAttribute('aria-expanded'),
+    focused: document.activeElement && document.activeElement.getAttribute('data-lang'),
+    tabCount: document.querySelectorAll('.tab').length,
+    effectsVisible: !document.getElementById('panel-effects').hidden
   }))()`);
-  assert.equal(languagePanel.visible, true, 'language panel must open');
-  assert.equal(languagePanel.effectsHidden, true);
-  assert.equal(languagePanel.aboutHidden, true);
-  assert.equal(languagePanel.selectedTab, 'language');
+  assert.equal(langMenuState.open, true, 'the dropdown must open');
+  assert.equal(langMenuState.expanded, 'true');
+  assert.equal(langMenuState.focused, 'auto', 'the selected option must receive focus');
+  assert.equal(langMenuState.tabCount, 2);
+  assert.equal(langMenuState.effectsVisible, true, 'opening the picker must not switch tabs');
 
   // Choosing a language applies it at once and saves it.
-  await evaluate(`document.querySelector('.lang[data-lang="de"]').click()`);
+  await evaluate(`document.querySelector('.lang-option[data-lang="de"]').click()`);
   const german = await evaluate(`(() => ({
     stored: JSON.parse(localStorage.getItem('__mock_chrome_storage__') || '{}').language,
     htmlLang: document.documentElement.lang,
     tabEffects: document.querySelector('#tab-effects span').textContent,
     card: document.querySelector('.option[data-anim-id="poop"] .option-title').textContent,
-    selected: Array.from(document.querySelectorAll('.lang[aria-checked="true"]')).map(b => b.getAttribute('data-lang'))
+    buttonLabel: document.getElementById('lang-current').textContent,
+    menuHidden: document.getElementById('lang-menu').hidden,
+    selected: Array.from(document.querySelectorAll('.lang-option[aria-selected="true"]')).map(b => b.getAttribute('data-lang'))
   }))()`);
   assert.equal(german.stored, 'de');
   assert.equal(german.htmlLang, 'de');
   assert.equal(german.tabEffects, 'Effekte');
   assert.equal(german.card, 'Kacke');
+  assert.equal(german.buttonLabel, 'DE');
+  assert.equal(german.menuHidden, true, 'picking a language must close the dropdown');
   assert.deepEqual(german.selected, ['de']);
 
   // Reopening the popup restores the explicit language (not the browser one).
   await send('Page.reload');
   assert.ok(
-    await waitFor('document.readyState === "complete" && document.querySelector(".lang[data-lang=\'de\']") && document.querySelector(".lang[data-lang=\'de\']").getAttribute("aria-checked") === "true"'),
+    await waitFor(
+      'document.readyState === "complete" && document.querySelector(".lang-option[data-lang=\'de\']") && document.querySelector(".lang-option[data-lang=\'de\']").getAttribute("aria-selected") === "true"'
+    ),
     'popup did not restore the saved language after reopening'
   );
   assert.equal(await evaluate('document.documentElement.lang'), 'de');
+  assert.equal(await evaluate('document.getElementById("lang-current").textContent'), 'DE');
 
   // Back to automatic: the Russian locale override makes it Russian again.
-  await evaluate(`document.querySelector('.lang[data-lang="auto"]').click()`);
+  await evaluate(`document.getElementById('lang-button').click()`);
+  await evaluate(`document.querySelector('.lang-option[data-lang="auto"]').click()`);
   assert.equal(
     await evaluate('JSON.parse(localStorage.getItem("__mock_chrome_storage__") || "{}").language'),
     'auto'
   );
   assert.equal(await evaluate('document.documentElement.lang'), 'ru');
-  pass('language tab: auto + 7 languages listed, choice applied and saved, restored after reopening');
+  assert.equal(await evaluate('document.getElementById("lang-current").textContent'), 'AUTO');
+  pass('language picker: AUTO + 7 languages listed, choice applied and saved, restored after reopening');
 
   /* ------------------------------------------------------------------ */
   /* 9. bridge.js mirrors the popup choice into youtube.com localStorage  */
@@ -979,6 +1077,8 @@ async function main() {
     return true;
   })()`);
   assert.equal(bridgeInfo, true);
+  // Manifest order: i18n.js is loaded into the isolated world before bridge.js.
+  await evaluate(i18nSource);
   await evaluate(fs.readFileSync(path.join(__dirname, '..', '..', 'bridge.js'), 'utf8'));
   assert.equal(
     await evaluate('localStorage.getItem("ytdl-dislike-animation")'),
@@ -1004,10 +1104,10 @@ async function main() {
   );
   // An explicit choice wins over the browser language; "auto" resolves it.
   await evaluate(`window.__bridgeListeners.forEach(fn => fn({ language: { newValue: 'auto' } }, 'local'))`);
-  const autoLanguage = await evaluate('localStorage.getItem("ytdl-dislike-language")');
-  assert.ok(
-    ['ru', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk'].indexOf(autoLanguage) !== -1,
-    'auto language must resolve to a concrete code, got ' + autoLanguage
+  assert.equal(
+    await evaluate('localStorage.getItem("ytdl-dislike-language")'),
+    'auto',
+    'bridge.js must mirror the "auto" setting; content.js resolves it against navigator.languages'
   );
   assert.ok(
     (await evaluate('window.__bridgeEvents')).indexOf('ytdl-language-changed') !== -1,
@@ -1018,8 +1118,10 @@ async function main() {
   /* ------------------------------------------------------------------ */
   /* 10. content.js follows the language mirrored by bridge.js           */
   /* ------------------------------------------------------------------ */
-  // content.js is already running on this page (it was injected before the
-  // navigation); switch the language the way the popup does through bridge.js.
+  // Both worlds are fresh after the navigation: inject the MAIN-world scripts
+  // now (i18n.js is already present), then switch the language via bridge.js.
+  await evaluate(coreSource);
+  await evaluate(contentSource);
   await evaluate(`window.__bridgeListeners.forEach(fn => fn({ language: { newValue: 'en' } }, 'local'))`);
   await sleep(50);
   await evaluate(`localStorage.setItem("ytdl-dislike-animation", "none")`);
@@ -1052,6 +1154,11 @@ async function main() {
   // Back to automatic (Russian browser locale -> Russian).
   await evaluate(`window.__bridgeListeners.forEach(fn => fn({ language: { newValue: 'auto' } }, 'local'))`);
   await sleep(50);
+  await click('#kebab6');
+  assert.ok(
+    await waitFor('!!document.querySelector("ytd-popup-container [data-ytdl-item]")'),
+    'menu item missing after switching back to auto'
+  );
   assert.equal(
     await evaluate('document.querySelector("ytd-popup-container .ytdl-menu-label").textContent'),
     'Убрать дизлайк',
@@ -1059,6 +1166,8 @@ async function main() {
   );
   pass('language: menu label and toasts follow the language chosen in the popup (en, de, auto)');
 
+  assert.deepEqual(pageExceptions, [], 'uncaught JavaScript exceptions: ' + pageExceptions.join(' | '));
+  assert.deepEqual(consoleErrors, [], 'console.error calls: ' + consoleErrors.join(' | '));
   console.log('\nAll ' + results.length + ' browser checks passed.');
   console.log('REQUESTS ' + JSON.stringify(await evaluate('window.__requests')));
   client.close();

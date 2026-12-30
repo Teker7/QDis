@@ -19,6 +19,8 @@
   const LOG = '[YouTube Dislike Menu]';
   const ORIGIN = 'https://www.youtube.com';
   const CACHE_TTL_MS = 15 * 60 * 1000;
+  const CACHE_MAX_ENTRIES = 200;
+  const REQUEST_TIMEOUT_MS = 15000;
   const POLL_INTERVAL_MS = 60;
   const POLL_DURATION_MS = 2000;
   // The dislike animation starts this soon after the click instead of waiting
@@ -157,6 +159,9 @@
 
   /** @type {Map<string, {disliked: boolean, ts: number}>} */
   const ratingCache = new Map();
+  // One rating request per video at a time: a second click must not race the
+  // first one and leave YouTube in an unexpected state.
+  const inFlightVideos = new Set();
 
   let activePollId = 0;
   let pollTimer = 0;
@@ -282,7 +287,18 @@
   }
 
   function rememberRating(videoId, disliked) {
+    // Re-inserting keeps the Map ordered by the latest update.
+    ratingCache.delete(videoId);
     ratingCache.set(videoId, { disliked: Boolean(disliked), ts: Date.now() });
+    if (ratingCache.size > CACHE_MAX_ENTRIES) {
+      const now = Date.now();
+      for (const [id, entry] of ratingCache) {
+        if (now - entry.ts > CACHE_TTL_MS) ratingCache.delete(id);
+      }
+      while (ratingCache.size > CACHE_MAX_ENTRIES) {
+        ratingCache.delete(ratingCache.keys().next().value);
+      }
+    }
   }
 
   function actionFor(videoId) {
@@ -344,6 +360,9 @@
 
     if (!item.hasAttribute('role')) item.setAttribute('role', 'menuitem');
     if (!item.hasAttribute('tabindex')) item.setAttribute('tabindex', '0');
+    // A cloned YouTube row may still carry the original accessible name
+    // ("Download", "Share", ...). Keep it in sync with the visible label.
+    if (item.getAttribute('aria-label') !== label) item.setAttribute('aria-label', label);
 
     const labelEl = item.querySelector('.ytdl-menu-label');
     if (labelEl && labelEl.textContent !== label) labelEl.textContent = label;
@@ -360,24 +379,31 @@
     if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
 
     const item = event.currentTarget;
-    if (!item || item.getAttribute('data-ytdl-busy') === '1') return;
+    if (!item) return;
 
     const videoId = item.getAttribute('data-ytdl-video-id') || '';
     const action = item.getAttribute('data-ytdl-action') === 'remove' ? 'remove' : 'set';
 
+    if (inFlightVideos.has(videoId)) return;
     closeOpenMenu(item);
 
     if (!Core.isVideoId(videoId)) {
       showToast(tr('toastNoVideo'), 'error', 3500);
       return;
     }
-
     const container =
       lastCardContext && lastCardContext.videoId === videoId
         ? lastCardContext.container
         : findCardByVideoId(videoId);
 
-    void performRate(videoId, action, container);
+    inFlightVideos.add(videoId);
+    void performRate(videoId, action, container)
+      .catch(function (error) {
+        console.error(LOG, 'rating flow failed', error);
+      })
+      .finally(function () {
+        inFlightVideos.delete(videoId);
+      });
   }
 
   function attachItemHandlers(item) {
@@ -428,6 +454,11 @@
     clone.removeAttribute('aria-selected');
     clone.removeAttribute('aria-disabled');
     clone.removeAttribute('disabled');
+    // These come from the item we cloned and describe the old action.
+    clone.removeAttribute('aria-label');
+    clone.removeAttribute('aria-description');
+    clone.removeAttribute('title');
+    clone.removeAttribute('aria-checked');
     clone.classList.add('ytdl-menu-item');
     return clone;
   }
@@ -650,6 +681,14 @@
     tick();
   }
 
+  function stopMenuWatch() {
+    activePollId += 1;
+    if (pollTimer) {
+      window.clearTimeout(pollTimer);
+      pollTimer = 0;
+    }
+  }
+
   function closeOpenMenu(item) {
     const dropdown = item.closest('tp-yt-iron-dropdown');
     if (dropdown && typeof dropdown.close === 'function') {
@@ -762,6 +801,12 @@
     });
   }
 
+  function clearNavigationState() {
+    lastCardContext = null;
+    stopMenuWatch();
+    clearAllAnimations();
+  }
+
   // YouTube is a single-page app: switching a tab (search, Watch later, chips,
   // channel pages, etc.) changes the URL without a page reload. Wipe every
   // splatter whenever that happens, so nothing stays stuck on the new screen.
@@ -772,11 +817,11 @@
     function check() {
       if (location.href === lastHref) return;
       lastHref = location.href;
-      clearAllAnimations();
+      clearNavigationState();
     }
-    window.addEventListener('yt-navigate-finish', clearAllAnimations);
-    window.addEventListener('popstate', clearAllAnimations);
-    window.addEventListener('hashchange', clearAllAnimations);
+    window.addEventListener('yt-navigate-finish', clearNavigationState);
+    window.addEventListener('popstate', clearNavigationState);
+    window.addEventListener('hashchange', clearNavigationState);
     window.setInterval(check, 300);
   }
 
@@ -976,10 +1021,15 @@
     }
 
     function place() {
-      if (!host.isConnected) return;
+      if (!host.isConnected) {
+        // The page removed our layer (for example during a YouTube re-render):
+        // do not leave the interval and window listeners behind.
+        teardown();
+        return;
+      }
       // Any tab / URL change wipes all splatters (see watchNavigation).
       if (location.href !== startHref) {
-        clearAllAnimations();
+        clearNavigationState();
         return;
       }
       if (!container.isConnected && !previewEl.isConnected) {
@@ -1509,7 +1559,10 @@
     const SUBSTEP = 1 / 120;
 
     function frame(now) {
-      if (!host.isConnected) return;
+      if (!host.isConnected) {
+        teardown();
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
       accumulator += dt;
@@ -1646,13 +1699,21 @@
   }
 
   async function postJson(config, headers, path, body) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller
+      ? window.setTimeout(function () {
+          controller.abort();
+        }, REQUEST_TIMEOUT_MS)
+      : 0;
     try {
-      const response = await fetch(apiUrl(config, path), {
+      const options = {
         method: 'POST',
         credentials: 'same-origin',
         headers: headers,
         body: JSON.stringify(body)
-      });
+      };
+      if (controller) options.signal = controller.signal;
+      const response = await fetch(apiUrl(config, path), options);
 
       const text = await response.text();
       let data = null;
@@ -1665,8 +1726,14 @@
       }
       return { ok: response.ok, status: response.status, data: data };
     } catch (error) {
-      console.warn(LOG, 'network error for', path, error);
+      if (controller && controller.signal.aborted) {
+        console.warn(LOG, 'request timed out for', path);
+      } else {
+        console.warn(LOG, 'network error for', path, error);
+      }
       return { ok: false, status: 0, data: null };
+    } finally {
+      if (timeoutId) window.clearTimeout(timeoutId);
     }
   }
 

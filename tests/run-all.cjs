@@ -14,4 +14,5 @@ require('./i18n.test.cjs');
 require('./i18n-dom.test.cjs');
 require('./language.test.cjs');
 require('./release.test.cjs');
+require('./font.test.cjs');
 require('./build.test.cjs');

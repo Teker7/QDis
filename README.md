@@ -84,7 +84,7 @@
 
 ## Тесты
 
-- Полный Node-набор (Node 18+): `npm test` или `node tests/run-all.cjs`. Он запускает тесты ядра (`videoId`, куки, `SAPISIDHASH`, разбор `/next`), локализации (7 языков, DOM-заглушка попапа, связка `content.js` ↔ `bridge.js`), preflight-проверки (`tests/release.test.cjs`) и сборку во временной копии (`tests/build.test.cjs`: очистка загружаемой папки, содержимое ZIP, имена с прямыми слэшами, отсутствие stale-файлов). Для теста сборки нужен PowerShell (`powershell` в Windows или `pwsh`).
+- Полный Node-набор (Node 18+): `npm test` или `node tests/run-all.cjs`. Он запускает тесты ядра (`videoId`, куки, `SAPISIDHASH`, разбор `/next`), локализации (7 языков, DOM-заглушка попапа, связка `content.js` ↔ `bridge.js`), проверку покрытия Unbounded всех букв и символов интерфейса (`tests/font.test.cjs`), preflight-проверки (`tests/release.test.cjs`) и сборку во временной копии (`tests/build.test.cjs`: очистка загружаемой папки, содержимое ZIP, имена с прямыми слэшами, отсутствие stale-файлов). Для теста сборки нужен PowerShell (`powershell` в Windows или `pwsh`).
 - Отдельная preflight-проверка: `npm run validate` (или `node tools/validate.cjs`). Проверяет файлы из манифеста и `tools/build.ps1`, лимиты Chrome (название ≤75, описание ≤132 символов), полноту `_locales`/`i18n.js` и совпадение версий.
 - Браузерный интеграционный тест (headless Chrome, 21 проверка; нужен Node 22+ из-за глобального `WebSocket`):
   1. В отдельном терминале: `node tests/browser/server.cjs` (тестовая страница на `http://127.0.0.1:8765`, там же отдаются `popup.html`/`popup.js`/`i18n.js`/`bridge.js` и скрипты расширения).

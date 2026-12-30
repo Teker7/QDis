@@ -118,10 +118,11 @@ function makePage(languages, baseLang, options) {
   const mainContext = vm.createContext(Object.assign(mainWindow, Object.create(base)));
   vm.runInContext(i18nSource, mainContext, { filename: 'i18n.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'ytdl-core.js'), 'utf8'), mainContext, { filename: 'ytdl-core.js' });
-  assert.ok(contentSource.includes('  boot();\n})();'), 'language test probe: content.js boot marker changed');
+  const bootPattern = /\r?\n  boot\(\);\r?\n\}\)\(\);\s*$/;
+  assert.ok(bootPattern.test(contentSource), 'language test probe: content.js boot marker changed');
   const probe = contentSource.replace(
-    '  boot();\n})();',
-    '  boot();\n  window.__probe = {\n    label: () => tr("menuDislike"),\n    removeLabel: () => tr("menuRemove"),\n    toast: () => tr("toastDisliked"),\n    update: updateLanguage\n  };\n})();'
+    bootPattern,
+    '\n  boot();\n  window.__probe = {\n    label: () => tr("menuDislike"),\n    removeLabel: () => tr("menuRemove"),\n    toast: () => tr("toastDisliked"),\n    update: updateLanguage\n  };\n})();\n'
   );
   vm.runInContext(probe, mainContext, { filename: 'content.js' });
 

@@ -1,12 +1,15 @@
 # Builds the extension and syncs every output location.
 #
-# IMPORTANT: Chrome loads the unpacked extension from
+# Chrome loads the unpacked extension from
 #   youtube-dislike-menu-1.0.0\youtube-dislike-menu
 # (not from the project root), and the user updates it with the "Reload"
-# button on chrome://extensions. This script copies the current sources into
-# that folder and also creates youtube-dislike-menu-<version>.zip in the root.
+# button on chrome://extensions. This script rebuilds that folder from the
+# sources, creates youtube-dislike-menu-<version>.zip in the root and checks
+# that the resulting archive is complete and portable.
 #
-# Usage (from the project root):  pwsh tools/build.ps1
+# Usage (from the project root):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
+#   pwsh tools/build.ps1
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -27,26 +30,36 @@ $files = @(
   'README.md'
 )
 
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  throw 'Node.js is required for the preflight check (tools/validate.cjs).'
+}
+& node (Join-Path $root 'tools\validate.cjs')
+if ($LASTEXITCODE -ne 0) {
+  throw 'Preflight validation failed; the build was not changed.'
+}
+
 $loadedDir = Join-Path $root 'youtube-dislike-menu-1.0.0\youtube-dislike-menu'
+
+# Rebuild the unpacked copy from scratch so deleted/renamed sources cannot
+# linger there (the old build only overwrote files and left stale ones behind).
+if (Test-Path -LiteralPath $loadedDir) {
+  Remove-Item -LiteralPath $loadedDir -Recurse -Force
+}
 New-Item -ItemType Directory -Force -Path $loadedDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $loadedDir 'icons') | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $loadedDir 'fonts') | Out-Null
 
 foreach ($file in $files) {
   Copy-Item -LiteralPath (Join-Path $root $file) -Destination $loadedDir -Force
 }
 Copy-Item -Path (Join-Path $root 'icons\*') -Destination (Join-Path $loadedDir 'icons') -Force
-New-Item -ItemType Directory -Force -Path (Join-Path $loadedDir 'fonts') | Out-Null
 Copy-Item -Path (Join-Path $root 'fonts\*') -Destination (Join-Path $loadedDir 'fonts') -Force
-# _locales: localized extension name/description for chrome://extensions and the store.
-$localesDir = Join-Path $loadedDir '_locales'
-if (Test-Path -LiteralPath $localesDir) { Remove-Item -LiteralPath $localesDir -Recurse -Force }
-New-Item -ItemType Directory -Force -Path $localesDir | Out-Null
-Copy-Item -Path (Join-Path $root '_locales\*') -Destination $localesDir -Recurse -Force
+Copy-Item -Path (Join-Path $root '_locales') -Destination $loadedDir -Recurse -Force
 Write-Host "Synced sources to $loadedDir (version $version)"
 
 # Create the release zip: youtube-dislike-menu/<files>.
 $zipPath = Join-Path $root ("youtube-dislike-menu-$version.zip")
-$stageRoot = Join-Path $root ('_pkg-' + [guid]::NewGuid().ToString('N'))
+$stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('qdis-pkg-' + [guid]::NewGuid().ToString('N'))
 $stageDir = Join-Path $stageRoot 'youtube-dislike-menu'
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 try {
@@ -56,8 +69,55 @@ try {
   Copy-Item -Path (Join-Path $root 'icons') -Destination $stageDir -Recurse -Force
   Copy-Item -Path (Join-Path $root 'fonts') -Destination $stageDir -Recurse -Force
   Copy-Item -Path (Join-Path $root '_locales') -Destination $stageDir -Recurse -Force
-  if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
-  Compress-Archive -Path $stageDir -DestinationPath $zipPath -CompressionLevel Optimal
+
+  if (Test-Path -LiteralPath $zipPath) {
+    Remove-Item -LiteralPath $zipPath -Force
+  }
+  Add-Type -AssemblyName System.IO.Compression
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $archive = [System.IO.Compression.ZipFile]::Open(
+    $zipPath,
+    [System.IO.Compression.ZipArchiveMode]::Create
+  )
+  try {
+    Get-ChildItem -LiteralPath $stageRoot -Recurse -File |
+      Sort-Object FullName |
+      ForEach-Object {
+        $relative = $_.FullName.Substring($stageRoot.Length + 1).Replace('\', '/')
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+          $archive,
+          $_.FullName,
+          $relative,
+          [System.IO.Compression.CompressionLevel]::Optimal
+        ) | Out-Null
+      }
+  } finally {
+    $archive.Dispose()
+  }
+
+  # Postflight: no backslashes in entry names, no missing or extra files.
+  $expected = @(
+    Get-ChildItem -LiteralPath $stageDir -Recurse -File |
+      ForEach-Object {
+        'youtube-dislike-menu/' + $_.FullName.Substring($stageDir.Length + 1).Replace('\', '/')
+      } |
+      Sort-Object
+  )
+  $check = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+  try {
+    $entries = @($check.Entries | ForEach-Object { $_.FullName })
+    $badNames = @($entries | Where-Object { $_ -match '\\' })
+    if ($badNames.Count -gt 0) {
+      throw ('ZIP contains backslash entry names: ' + ($badNames -join ', '))
+    }
+    $actual = @($entries | Sort-Object)
+    $diff = @(Compare-Object -ReferenceObject $expected -DifferenceObject $actual)
+    if ($diff.Count -gt 0) {
+      throw ('ZIP contents do not match the staged files: ' + (($diff | Out-String).Trim()))
+    }
+  } finally {
+    $check.Dispose()
+  }
 } finally {
   Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -1038,6 +1038,22 @@ async function main() {
   assert.equal(aboutState.effectsHidden, true, 'effects panel must hide on the about tab');
   assert.equal(aboutState.aboutHidden, false, 'about panel must be visible on the about tab');
   assert.equal(aboutState.aboutSelected, 'true');
+  const githubLink = await evaluate(`(() => {
+    const link = document.querySelector('#panel-about a.about-link');
+    return link ? {
+      href: link.getAttribute('href'),
+      target: link.getAttribute('target'),
+      rel: link.getAttribute('rel'),
+      text: link.textContent.trim(),
+      count: document.querySelectorAll('a[href*="github.com/Teker7/QDis"]').length
+    } : null;
+  })()`);
+  assert.ok(githubLink, 'the about panel must contain the GitHub link');
+  assert.equal(githubLink.href, 'https://github.com/Teker7/QDis');
+  assert.equal(githubLink.target, '_blank', 'the GitHub link must open in a new tab');
+  assert.equal(githubLink.rel, 'noopener noreferrer');
+  assert.equal(githubLink.text, 'Репозиторий на GitHub');
+  assert.equal(githubLink.count, 1, 'the popup must not duplicate the GitHub link');
   await evaluate(`document.getElementById('tab-effects').click()`);
   const effectsState = await evaluate(`({
     effectsHidden: document.getElementById('panel-effects').hidden,

@@ -2,9 +2,11 @@
 
 **English** | [Русский](README.ru.md)
 
-**QDis v1.22.3** is a Chromium extension (Chrome, Edge, Brave, Opera, Chromium) that adds a **Dislike** item to the "⋮" menu of YouTube videos. No need to open the video: the dislike is sent to your YouTube account just like pressing the regular thumbs-down button under a video.
+**QDis v1.22.4** is a Chromium extension (Chrome, Edge, Brave, Opera, Chromium) that adds a **Dislike** item to the "⋮" menu of YouTube videos. No need to open the video: the dislike is sent to your YouTube account just like pressing the regular thumbs-down button under a video.
 
 The extension popup (the icon at the top right of the browser) lets you choose an animation played over the video thumbnail when you dislike.
+
+**Repository:** [github.com/Teker7/QDis](https://github.com/Teker7/QDis) · **Releases:** [github.com/Teker7/QDis/releases](https://github.com/Teker7/QDis/releases)
 
 ## Preview
 
@@ -44,7 +46,7 @@ Chrome/Chromium **111+** (needed for `"world": "MAIN"` content scripts). Tested 
 
 ## Installation
 
-1. Download and unpack [QDis-1.22.3.zip](QDis-1.22.3.zip) (or use the project folder containing `manifest.json`).
+1. Download and unpack [QDis-1.22.4.zip](QDis-1.22.4.zip) or the latest release from the [Releases page](https://github.com/Teker7/QDis/releases) (or use the project folder containing `manifest.json`).
 2. Open `chrome://extensions` (in Edge — `edge://extensions`).
 3. Enable **Developer mode**.
 4. Click **Load unpacked** and select the unpacked folder (`manifest.json` must be directly inside it).

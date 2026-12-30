@@ -21,7 +21,7 @@
 
   var STORAGE_KEY = 'animationId';
   var LOCAL_KEY = 'ytdl-dislike-animation';
-  var DEFAULT_ID = 'poop';
+  var DEFAULT_ID = 'none';
   var KNOWN_IDS = ['poop', 'none'];
 
   var SOUND_VOLUME_KEY = 'soundVolume';
@@ -31,7 +31,7 @@
   var LANGUAGE_SETTING_KEY = 'language';
   var LANGUAGE_LOCAL_KEY = 'ytdl-dislike-language';
   var LANGUAGE_DETECTED_KEY = 'detectedLanguage';
-  var LANGUAGE_RE = /^[a-z]{2}$/;
+  var LANGUAGE_RE = /^(?:[a-z]{2}|01)$/;
   var AUTO = 'auto';
 
   var i18n = window.__ytdlI18n || null;

@@ -20,13 +20,13 @@
   // report only the browser UI language in an extension page, so this value
   // keeps the popup in sync with the page while the setting is "auto".
   var DETECTED_KEY = 'detectedLanguage';
-  var DEFAULT_ID = 'poop';
+  var DEFAULT_ID = 'none';
   var DEFAULT_VOLUME = 50;
   var AUTO = 'auto';
 
   var I18n = (typeof window !== 'undefined' && window.__ytdlI18n) || null;
   var FALLBACK = I18n ? I18n.FALLBACK : 'en';
-  var SUPPORTED = (I18n && I18n.SUPPORTED) || ['en', 'de', 'es', 'pt', 'fr', 'pl', 'uk'];
+  var SUPPORTED = (I18n && I18n.SUPPORTED) || ['en', 'de', 'es', 'pt', 'fr', 'pl', 'uk', '01'];
   var LANGUAGE_CODES = (I18n && I18n.LANGUAGE_CODES) || {};
   var LANGUAGE_NAMES = (I18n && I18n.LANGUAGE_NAMES) || {};
 

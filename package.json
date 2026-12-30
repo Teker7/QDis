@@ -1,8 +1,9 @@
 {
-  "name": "youtube-qdis",
-  "version": "1.22.1",
+  "name": "qdis",
+  "version": "1.22.3",
   "private": true,
-  "description": "YouTube QDis — dislike from the YouTube three-dot menu without opening the video.",
+  "license": "MIT",
+  "description": "QDis — dislike from the YouTube three-dot menu without opening the video.",
   "scripts": {
     "validate": "node tools/validate.cjs",
     "test": "node tests/run-all.cjs",

@@ -67,7 +67,7 @@ test('Unbounded covers the letters and symbols used by every supported language'
   for (const match of popupHtml.matchAll(/>([^<>]+)</g)) {
     if (match[1].trim()) strings.push({ source: 'popup.html', text: match[1] });
   }
-  strings.push({ source: 'ui', text: 'YouTube QDis AUTO EN DE ES PT FR PL UK 0123456789%' });
+  strings.push({ source: 'ui', text: 'QDis AUTO EN DE ES PT FR PL UK 0123456789%' });
 
   // U+22EE (vertical ellipsis in the YouTube menu symbol «⋮») intentionally
   // falls back to the system font; it is not a letter of any language.

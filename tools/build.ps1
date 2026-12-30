@@ -4,7 +4,7 @@
 #   youtube-dislike-menu-1.0.0\youtube-dislike-menu
 # (not from the project root), and the user updates it with the "Reload"
 # button on chrome://extensions. This script rebuilds that folder from the
-# sources, creates youtube-dislike-menu-<version>.zip in the root and checks
+# sources, creates QDis-<version>.zip in the root and checks
 # that the resulting archive is complete and portable.
 #
 # Usage (from the project root):
@@ -27,6 +27,7 @@ $files = @(
   'popup.js',
   'ytdl-core.js',
   'poop.mp3',
+  'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'README.md'
 )
@@ -58,10 +59,11 @@ Copy-Item -Path (Join-Path $root 'fonts\*') -Destination (Join-Path $loadedDir '
 Copy-Item -Path (Join-Path $root '_locales') -Destination $loadedDir -Recurse -Force
 Write-Host "Synced sources to $loadedDir (version $version)"
 
-# Create the release zip: youtube-dislike-menu/<files>.
-$zipPath = Join-Path $root ("youtube-dislike-menu-$version.zip")
+# Create the release zip QDis-<version>.zip with the extension files at the
+# archive root (no extra wrapper folder).
+$zipPath = Join-Path $root ("QDis-$version.zip")
 $stageRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('qdis-pkg-' + [guid]::NewGuid().ToString('N'))
-$stageDir = Join-Path $stageRoot 'youtube-dislike-menu'
+$stageDir = $stageRoot
 New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
 try {
   foreach ($file in $files) {
@@ -100,7 +102,7 @@ try {
   $expected = @(
     Get-ChildItem -LiteralPath $stageDir -Recurse -File |
       ForEach-Object {
-        'youtube-dislike-menu/' + $_.FullName.Substring($stageDir.Length + 1).Replace('\', '/')
+        $_.FullName.Substring($stageDir.Length + 1).Replace('\', '/')
       } |
       Sort-Object
   )
@@ -110,6 +112,10 @@ try {
     $badNames = @($entries | Where-Object { $_ -match '\\' })
     if ($badNames.Count -gt 0) {
       throw ('ZIP contains backslash entry names: ' + ($badNames -join ', '))
+    }
+    $forbidden = @($entries | Where-Object { $_ -match '\.zip$' -or $_ -match '(^|/)DO_NOT_OPEN_01\.md$' })
+    if ($forbidden.Count -gt 0) {
+      throw ('ZIP must not contain archives or internal notes: ' + ($forbidden -join ', '))
     }
     $actual = @($entries | Sort-Object)
     $diff = @(Compare-Object -ReferenceObject $expected -DifferenceObject $actual)

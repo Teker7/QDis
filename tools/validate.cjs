@@ -53,6 +53,7 @@ function validateProject(root) {
   }
 
   requireFile('THIRD_PARTY_NOTICES.md', 'third-party notices');
+  requireFile('LICENSE', 'project license');
   requireFile('fonts/OFL-Manrope.txt', 'third-party notices');
   requireFile('fonts/OFL-Unbounded.txt', 'third-party notices');
 

@@ -122,7 +122,7 @@ function makePage(languages, baseLang, options) {
   assert.ok(bootPattern.test(contentSource), 'language test probe: content.js boot marker changed');
   const probe = contentSource.replace(
     bootPattern,
-    '\n  boot();\n  window.__probe = {\n    label: () => tr("menuDislike"),\n    removeLabel: () => tr("menuRemove"),\n    toast: () => tr("toastDisliked"),\n    update: updateLanguage\n  };\n})();\n'
+    '\n  boot();\n  window.__probe = {\n    label: () => tr("menuDislike"),\n    removeLabel: () => tr("menuRemove"),\n    toast: () => tr("toastDisliked"),\n    update: updateLanguage,\n    animationId: getAnimationId\n  };\n})();\n'
   );
   vm.runInContext(probe, mainContext, { filename: 'content.js' });
 
@@ -150,7 +150,9 @@ function makePage(languages, baseLang, options) {
     storage: {
       local: {
         get(defaults, cb) {
-          cb(Object.assign({}, defaults, { language: options.language || 'auto' }));
+          const result = Object.assign({}, defaults, { language: options.language || 'auto' });
+          if (options.animationId) result.animationId = options.animationId;
+          cb(result);
         },
         set(obj, cb) {
           Object.keys(obj || {}).forEach(function (key) { storedInChrome[key] = obj[key]; });
@@ -293,6 +295,25 @@ test('a saved explicit language is applied when the page loads', async () => {
   assert.equal(bogus.probe.label(), 'Дизлайк');
 });
 
+test('an explicit 01 language is mirrored, applied and survives a reload', async () => {
+  const binaryOf = (text) =>
+    Array.from(Buffer.from(text, 'utf8'))
+      .map((byte) => byte.toString(2).padStart(8, '0'))
+      .join(' ');
+  const page = makePage(['ru-RU'], 'ru');
+  await page.flush();
+  page.setLanguage('01');
+  assert.equal(page.localStorage.getItem('ytdl-dislike-language'), '01');
+  assert.equal(page.probe.label(), binaryOf('Dislike'));
+  assert.equal(page.probe.removeLabel(), binaryOf('Remove dislike'));
+  assert.equal(page.probe.toast(), binaryOf('Disliked.'));
+  assert.equal(page.storedInChrome.detectedLanguage, '01');
+  const reloaded = makePage(['ru-RU'], 'ru', { language: '01' });
+  await reloaded.flush();
+  assert.equal(reloaded.localStorage.getItem('ytdl-dislike-language'), '01');
+  assert.equal(reloaded.probe.label(), binaryOf('Dislike'));
+});
+
 test('none of the seven languages keeps the Russian label', async () => {
   const expected = {
     en: 'Dislike',
@@ -310,4 +331,22 @@ test('none of the seven languages keeps the Russian label', async () => {
     await page.flush();
     assert.equal(page.probe.label(), probe, lang);
   }
+});
+
+test('with no saved animation both bridge and content default to no animation', async () => {
+  const page = makePage(['ru-RU'], 'ru');
+  await page.flush();
+  assert.equal(page.localStorage.getItem('ytdl-dislike-animation'), 'none');
+  assert.equal(page.probe.animationId(), 'none');
+  page.localStorage.setItem('ytdl-dislike-animation', 'poop');
+  assert.equal(page.probe.animationId(), 'poop');
+  page.localStorage.setItem('ytdl-dislike-animation', 'bogus');
+  assert.equal(page.probe.animationId(), 'none');
+});
+
+test('a saved animation choice is not overwritten on load', async () => {
+  const page = makePage(['ru-RU'], 'ru', { animationId: 'poop' });
+  await page.flush();
+  assert.equal(page.localStorage.getItem('ytdl-dislike-animation'), 'poop');
+  assert.equal(page.probe.animationId(), 'poop');
 });

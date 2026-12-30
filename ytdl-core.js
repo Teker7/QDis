@@ -1,5 +1,5 @@
 /*
- * YouTube Dislike Menu — core helpers.
+ * QDis — core helpers.
  *
  * This file is loaded by the content script into the page's MAIN world before
  * content.js and exposes its API as window.__ytdlMenuCore.

@@ -1,4 +1,4 @@
-# Заметки по проекту «Дизлайк из меню YouTube»
+# Заметки по проекту QDis
 
 ## Важно: куда собирать изменения
 
@@ -10,8 +10,8 @@ youtube-dislike-menu-1.0.0\youtube-dislike-menu
 
 **Не только корень проекта!** Корневая папка — это исходники; вложенная папка полностью генерируется сборкой. После любых правок нужно:
 
-1. Поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json` (например, `1.22.1` → `1.22.2`).
-2. Запустить из корня проекта: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` (в этом окружении нет команды `pwsh`, есть Windows PowerShell). Скрипт сначала запускает `node tools/validate.cjs`, затем полностью пересоздаёт загружаемую папку `youtube-dislike-menu-1.0.0\youtube-dislike-menu` (удаляя stale-файлы) и собирает `youtube-dislike-menu-<версия>.zip` с именами через `/`.
+1. Поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json` (увеличить патч-версию на единицу, например, `X.Y.Z` → `X.Y.(Z+1)`).
+2. Запустить из корня проекта: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` (в этом окружении нет команды `pwsh`, есть Windows PowerShell). Скрипт сначала запускает `node tools/validate.cjs`, затем полностью пересоздаёт загружаемую папку `youtube-dislike-menu-1.0.0\youtube-dislike-menu` (удаляя stale-файлы) и собирает `QDis-<версия>.zip` с именами через `/`.
 3. Сообщить пользователю: нажать «Обновить» в `chrome://extensions` (там должна появиться новая версия) и обновить вкладку YouTube (F5).
 
 Если поменять только корень, а вложенную папку не обновить, в браузере останется старая версия. Историю старых ZIP не удалять: она лежит в `releases/archive/`.
@@ -33,4 +33,4 @@ youtube-dislike-menu-1.0.0\youtube-dislike-menu
 - `node --check content.js bridge.js popup.js i18n.js ytdl-core.js`
 - `npm run validate` (или `node tools/validate.cjs`) — манифест, локали, лимиты Chrome, версии.
 - `npm test` (или `node tests/run-all.cjs`) — все Node-тесты, включая preflight и сборку во временной копии. Для `tests/build.test.cjs` нужен PowerShell.
-- Браузерный тест: `node tests/browser/server.cjs`, затем Chrome с `--headless=new --remote-debugging-port=9333 --user-data-dir=<временная папка>`, затем `npm run test:browser` (21 проверка). Если Chrome в песочнице DSH падает с ошибкой crashpad/mojo, запускать его вне файловой песочницы (unconfined). Тест сам закрывает Chrome на порту 9333.
+- Браузерный тест: `node tests/browser/server.cjs`, затем Chrome с `--headless=new --remote-debugging-port=9333 --user-data-dir=<временная папка>`, затем `npm run test:browser` (22 проверки). Если Chrome в песочнице DSH падает с ошибкой crashpad/mojo, запускать его вне файловой песочницы (unconfined). Тест сам закрывает Chrome на порту 9333.

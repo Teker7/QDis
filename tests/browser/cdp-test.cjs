@@ -399,7 +399,7 @@ async function main() {
   pass('signed out: clear error toast, no rating request sent');
 
   /* ------------------------------------------------------------------ */
-  /* 6. Default animation plays over the preview after a dislike         */
+  /* 6. An explicitly enabled animation plays over the preview           */
   /* ------------------------------------------------------------------ */
   const previewSelector = (kebab) =>
     `document.querySelector('#${kebab}').closest('ytd-rich-item-renderer').querySelector('ytd-thumbnail')`;
@@ -415,7 +415,8 @@ async function main() {
     })`;
 
   await evaluate('document.cookie = "SAPISID=test_sapisid; path=/"');
-  await evaluate('localStorage.removeItem("ytdl-dislike-animation")');
+  // The default is «none», so enable the poop effect explicitly for this section.
+  await evaluate('localStorage.setItem("ytdl-dislike-animation", "poop")');
   assert.equal(
     await evaluate('!!(' + overlayOn('kebab3') + ')'),
     false,
@@ -481,7 +482,7 @@ async function main() {
     true,
     'the overlay must have padding around the preview so droplets can go beyond it: ' + JSON.stringify({ box: animInfo.box, preview: animInfo.preview })
   );
-  pass('animation: default «Какашка падает на превью» is drawn on a page-level layer above YouTube UI (canvas, padding around the preview, no emoji)');
+  pass('animation: explicitly selected «Какашка падает на превью» is drawn on a page-level layer above YouTube UI (canvas, padding around the preview, no emoji)');
 
   // Let the soft body land and settle. The log is rotated randomly and the
   // droplets cover the whole padded area, so inspect regions, not one pixel.
@@ -661,7 +662,7 @@ async function main() {
   assert.equal(
     await evaluate('!!(' + overlayOn('kebab4') + ')'),
     false,
-    'removing a dislike must not play the animation'
+    'removing a dislike of a card without a splatter must not play the animation'
   );
 
   // ... then dislike again: the animation now plays, without reloading the page.
@@ -675,7 +676,7 @@ async function main() {
     await waitFor('!!(' + overlayOn('kebab4') + ')'),
     'animation did not play after switching back to the poop animation'
   );
-  pass('animation: switching back to «Какашка падает на превью» re-enables it on the next dislike; removing a dislike never animates');
+  pass('animation: switching back to «Какашка падает на превью» re-enables it on the next dislike; removing a dislike without a splatter plays no animation');
 
   /* ------------------------------------------------------------------ */
   /* 7b. Any tab switch clears all splatters                            */
@@ -773,6 +774,104 @@ async function main() {
   pass('animation: an overlay removed by the page releases its positioning timer');
 
   /* ------------------------------------------------------------------ */
+  /* 7c-bis. Removing the dislike mops the splatter away                */
+  /* ------------------------------------------------------------------ */
+  // Card 1 is disliked now and has no splatter (its overlay was removed above).
+  // Remove the dislike, dislike it again to get a fresh splatter, then remove
+  // the dislike once more: the mop must sweep the paint away and clean up.
+  await click('#kebab1');
+  assert.ok(
+    await waitFor(
+      'document.querySelector("ytd-popup-container [data-ytdl-item]") && document.querySelector("ytd-popup-container [data-ytdl-item]").getAttribute("data-ytdl-action") === "remove"'
+    ),
+    'menu item did not show «Убрать дизлайк» before the mop check'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor(
+      'window.__requests.filter(r => r.url.includes("/like/removelike") && r.body && r.body.target.videoId === "dQw4w9WgXcQ").length >= 2'
+    ),
+    'removelike request for the mop check was not sent'
+  );
+  await sleep(200);
+  await click('#kebab1');
+  assert.ok(
+    await waitFor(
+      'document.querySelector("ytd-popup-container [data-ytdl-item]") && document.querySelector("ytd-popup-container [data-ytdl-item]").getAttribute("data-ytdl-action") === "set"'
+    ),
+    'menu item did not switch back to «Дизлайк» before the mop check'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor('!!(' + overlayOn('kebab1') + ')'),
+    'fresh splatter for the mop check was not created'
+  );
+  await sleep(1200);
+  await click('#kebab1');
+  assert.ok(
+    await waitFor(
+      'document.querySelector("ytd-popup-container [data-ytdl-item]") && document.querySelector("ytd-popup-container [data-ytdl-item]").getAttribute("data-ytdl-action") === "remove"'
+    ),
+    'menu item did not show «Убрать дизлайк» for the mop check'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor('!!document.querySelector(".ytdl-anim-overlay[data-ytdl-mopping=\\"1\\"]")', 2000),
+    'the mop did not start when the dislike was removed'
+  );
+  assert.ok(
+    await waitFor(
+      `(() => {
+        const host = document.querySelector('.ytdl-anim-overlay[data-ytdl-mopping="1"]');
+        const canvas = host && host.shadowRoot.querySelector('canvas');
+        const ctx = canvas && canvas.getContext('2d');
+        if (!ctx) return false;
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let blue = 0;
+        for (let i = 0; i < img.length; i += 4) {
+          if (img[i + 3] > 100 && img[i + 2] > img[i] + 25 && img[i + 2] > 90) blue += 1;
+        }
+        return blue > 100;
+      })()`,
+      1500
+    ),
+    'the mop must be visibly painted while it cleans'
+  );
+  const mopInfo = await evaluate(`(() => {
+    const host = document.querySelector('.ytdl-anim-overlay[data-ytdl-mopping="1"]');
+    if (!host) return null;
+    const canvas = host.shadowRoot.querySelector('canvas');
+    const ctx = canvas && canvas.getContext('2d');
+    if (!ctx) return null;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let blue = 0;
+    for (let i = 0; i < img.length; i += 4) {
+      if (img[i + 3] > 100 && img[i + 2] > img[i] + 25 && img[i + 2] > 90) blue += 1;
+    }
+    return { blue: blue, animation: host.getAttribute('data-ytdl-animation') };
+  })()`);
+  assert.ok(mopInfo && mopInfo.blue > 100, 'the mop must be visibly painted: ' + JSON.stringify(mopInfo));
+  assert.equal(mopInfo.animation, 'poop');
+  assert.ok(
+    await waitFor('document.querySelectorAll(".ytdl-anim-overlay").length === 0', 2500),
+    'the mop must quickly remove the splatter completely'
+  );
+  // A card cleaned by the mop can be disliked again and gets a new splatter.
+  await click('#kebab1');
+  assert.ok(
+    await waitFor(
+      'document.querySelector("ytd-popup-container [data-ytdl-item]") && document.querySelector("ytd-popup-container [data-ytdl-item]").getAttribute("data-ytdl-action") === "set"'
+    ),
+    'menu item did not switch to «Дизлайк» after the mop cleanup'
+  );
+  await click('ytd-popup-container [data-ytdl-item]');
+  assert.ok(
+    await waitFor('!!(' + overlayOn('kebab1') + ')'),
+    'a new dislike after the mop must create a new splatter'
+  );
+  pass('animation: removing the dislike sweeps the splatter away with a visible mop and frees the card for a new dislike');
+
+  /* ------------------------------------------------------------------ */
   /* 7d. A hanging rating request times out; double clicks do not race   */
   /* ------------------------------------------------------------------ */
   await evaluate(
@@ -784,7 +883,7 @@ async function main() {
     window.setTimeout = function (fn, ms) {
       const rest = Array.prototype.slice.call(arguments, 2);
       // The rating request timeout is the only long timer in this scenario;
-      // accelerate it without touching the 500 ms animation delay or toasts.
+      // accelerate it without touching the toasts.
       return originalSetTimeout.apply(window, [fn, ms >= 5000 ? 30 : ms].concat(rest));
     };
   })()`);
@@ -910,11 +1009,16 @@ async function main() {
     fontFamily: getComputedStyle(document.body).fontFamily,
     unboundedReady: document.fonts.check('12px Unbounded')
   }))()`);
-  assert.equal(popupInitial.title, 'YouTube QDis');
+  assert.equal(popupInitial.title, 'QDis');
   assert.deepEqual(popupInitial.options, ['poop', 'none']);
   assert.deepEqual(popupInitial.names, ['Какашка', 'Без анимации']);
   assert.equal(popupInitial.iconCount, 2, 'every card must have an icon (SVG or image)');
-  assert.deepEqual(popupInitial.checked, ['poop'], 'the first animation must be selected by default');
+  assert.deepEqual(popupInitial.checked, ['none'], 'the no-animation mode must be selected by default');
+  assert.equal(
+    await evaluate(`JSON.parse(localStorage.getItem('__mock_chrome_storage__') || '{}').animationId`),
+    undefined,
+    'the default animation must not be persisted before the user chooses'
+  );
   assert.equal(popupInitial.hasFooter, false, 'the «Сейчас:» footer must be removed');
   assert.equal(popupInitial.hasSectionTitle, false, 'the effects panel must not repeat the «Анимация при дизлайке» heading');
   assert.equal(popupInitial.cssLoaded, true, 'popup.css did not apply');
@@ -991,11 +1095,11 @@ async function main() {
   assert.equal(langState.menuHidden, true, 'the language dropdown must be closed initially');
   assert.deepEqual(
     langState.options.map((o) => o.value),
-    ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk']
+    ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk', '01']
   );
   assert.deepEqual(
     langState.options.map((o) => o.text),
-    ['AUTO', 'EN', 'DE', 'ES', 'PT', 'FR', 'PL', 'UK']
+    ['AUTO', 'EN', 'DE', 'ES', 'PT', 'FR', 'PL', 'UK', '01']
   );
   assert.deepEqual(
     langState.options.filter((o) => o.selected === 'true').map((o) => o.value),
@@ -1058,7 +1162,7 @@ async function main() {
   );
   assert.equal(await evaluate('document.documentElement.lang'), 'ru');
   assert.equal(await evaluate('document.getElementById("lang-current").textContent'), 'AUTO');
-  pass('language picker: AUTO + 7 languages listed, choice applied and saved, restored after reopening');
+  pass('language picker: AUTO + 7 languages + 01 listed, choice applied and saved, restored after reopening');
 
   /* ------------------------------------------------------------------ */
   /* 9. bridge.js mirrors the popup choice into youtube.com localStorage  */
@@ -1107,7 +1211,7 @@ async function main() {
   await evaluate(`window.__bridgeListeners.forEach(fn => fn({ animationId: { newValue: 'bogus' } }, 'local'))`);
   assert.equal(
     await evaluate('localStorage.getItem("ytdl-dislike-animation")'),
-    'poop',
+    'none',
     'bridge.js must fall back to the default for unknown animation ids'
   );
   assert.equal(

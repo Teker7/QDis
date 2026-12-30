@@ -40,6 +40,7 @@ function makeValidFixture() {
   write(root, 'icon.png', 'icon');
   write(root, 'content.js', 'console.log("ok");\n');
   write(root, 'sound.mp3', 'sound');
+  write(root, 'LICENSE', 'MIT License\n');
   write(root, 'THIRD_PARTY_NOTICES.md', 'Third-party notices.\n');
   write(root, 'fonts/OFL-Manrope.txt', 'OFL\n');
   write(root, 'fonts/OFL-Unbounded.txt', 'OFL\n');
@@ -72,7 +73,7 @@ function makeValidFixture() {
   write(
     root,
     'tools/build.ps1',
-    "$files = @(\n  'content.js'\n  'THIRD_PARTY_NOTICES.md'\n)\n"
+    "$files = @(\n  'content.js'\n  'LICENSE'\n  'THIRD_PARTY_NOTICES.md'\n)\n"
   );
   return root;
 }
@@ -151,9 +152,14 @@ test('the retired mocha/splash/pee code is gone from the shipped runtime', () =>
   }
 });
 
-test('third-party notices cover Unbounded, Manrope and poop.mp3 with full licenses', () => {
+test('project license and third-party notices cover MIT, Unbounded, Manrope, poop.mp3 and Material icons', () => {
+  const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');
+  assert.ok(license.includes('MIT License'));
+  assert.ok(license.includes('Copyright (c) 2026 QDis contributors'));
+  assert.ok(license.includes('THE SOFTWARE IS PROVIDED "AS IS"'));
   const notice = fs.readFileSync(path.join(ROOT, 'THIRD_PARTY_NOTICES.md'), 'utf8');
   for (const expected of [
+    'MIT License',
     'Unbounded',
     'The Unbounded Project Authors',
     'https://github.com/googlefonts/unbounded',
@@ -166,8 +172,23 @@ test('third-party notices cover Unbounded, Manrope and poop.mp3 with full licens
     'https://creativecommons.org/publicdomain/zero/1.0/legalcode',
     'SIL OPEN FONT LICENSE Version 1.1',
     'Statement of Purpose',
-    '4. Limitations and Disclaimers.'
+    '4. Limitations and Disclaimers.',
+    'Material Design',
+    'Google LLC',
+    'https://github.com/google/material-design-icons',
+    'Apache License',
+    'Version 2.0, January 2004',
+    'http://www.apache.org/licenses/LICENSE-2.0',
+    'icons/',
+    'ChatGPT ImageGen',
+    'OpenAI'
   ]) {
     assert.ok(notice.includes(expected), 'THIRD_PARTY_NOTICES.md is missing: ' + expected);
   }
+});
+
+test('the internal note stays in the repository and contains only Morse separators', () => {
+  const note = fs.readFileSync(path.join(ROOT, 'DO_NOT_OPEN_01.md'), 'utf8');
+  assert.ok(note.trim().length > 0);
+  assert.match(note, /^[.\-\s/]+$/);
 });

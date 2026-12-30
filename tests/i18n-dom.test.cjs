@@ -334,7 +334,7 @@ test('the popup follows the language detected on the YouTube page (stored by bri
   assert.equal(bogus.document.documentElement.lang, 'fr');
 });
 
-test('language picker in the corner: AUTO by default plus 7 two-letter codes', () => {
+test('language picker in the corner: AUTO by default plus 7 two-letter codes and 01', () => {
   const { document, storage } = runPopup({ languages: ['ru-RU'] });
   const options = document.querySelectorAll('.lang-option').map((o) => ({
     value: o.getAttribute('data-lang'),
@@ -342,16 +342,42 @@ test('language picker in the corner: AUTO by default plus 7 two-letter codes', (
   }));
   assert.deepEqual(
     options.map((o) => o.value),
-    ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk']
+    ['auto', 'en', 'de', 'es', 'pt', 'fr', 'pl', 'uk', '01']
   );
   assert.deepEqual(
     options.map((o) => o.text),
-    ['AUTO', 'EN', 'DE', 'ES', 'PT', 'FR', 'PL', 'UK']
+    ['AUTO', 'EN', 'DE', 'ES', 'PT', 'FR', 'PL', 'UK', '01']
   );
   assert.equal(document.getElementById('lang-current').textContent, 'AUTO');
   assert.equal(document.getElementById('lang-menu').hidden, true, 'the dropdown is closed initially');
   assert.equal(document.getElementById('lang-button').getAttribute('aria-expanded'), 'false');
   assert.equal(storage.language, undefined, 'nothing is stored until the user picks a language');
+});
+
+test('01 is shown by its code only, saves, restores and turns the popup text binary', () => {
+  const binaryOf = (text) =>
+    Array.from(Buffer.from(text, 'utf8'))
+      .map((byte) => byte.toString(2).padStart(8, '0'))
+      .join(' ');
+  const { document, storage } = runPopup({ languages: ['ru-RU'] });
+  const option = document.querySelector('.lang-option[data-lang="01"]');
+  assert.equal(option.textContent, '01');
+  assert.equal(option.getAttribute('title'), '01');
+  assert.equal(option.getAttribute('aria-label'), '01');
+  option.click();
+  assert.equal(storage.language, '01');
+  assert.equal(document.documentElement.lang, '01');
+  assert.equal(document.getElementById('lang-current').textContent, '01');
+  assert.equal(document.querySelector('.lang-option[data-lang="01"]').textContent, '01');
+  assert.equal(document.querySelector('#tab-effects span').textContent, binaryOf('Effects'));
+  assert.equal(
+    document.querySelector('.option[data-anim-id="poop"] .option-title').textContent,
+    binaryOf('Poop')
+  );
+  const reopened = runPopup({ languages: ['ru-RU'], storage: { language: '01' } });
+  assert.equal(reopened.document.documentElement.lang, '01');
+  assert.equal(reopened.document.getElementById('lang-current').textContent, '01');
+  assert.equal(reopened.document.querySelector('#tab-about span').textContent, binaryOf('About'));
 });
 
 test('choosing a language in the corner picker saves it and relabels the menu at once', () => {
@@ -387,6 +413,28 @@ test('nothing is persisted for the language: only the animation choice is stored
   assert.equal(storage.animationId, 'none');
   assert.equal(storage.language, undefined, 'the language must not be stored');
   assert.equal(document.documentElement.lang, 'uk');
+});
+
+test('first run defaults to «Без анимации» and does not persist the default', () => {
+  const { document, storage } = runPopup({
+    languages: ['ru-RU'],
+    storage: { animationId: undefined }
+  });
+  const selected = document
+    .querySelectorAll('.option[aria-checked="true"]')
+    .map((o) => o.getAttribute('data-anim-id'));
+  assert.deepEqual(selected, ['none']);
+  assert.equal(storage.animationId, undefined, 'the default must not be written until the user chooses');
+});
+
+test('saved animation choice is preserved and an unknown value falls back to no animation', () => {
+  const selectedOf = (result) =>
+    result.document
+      .querySelectorAll('.option[aria-checked="true"]')
+      .map((o) => o.getAttribute('data-anim-id'));
+  assert.deepEqual(selectedOf(runPopup({ languages: ['ru-RU'], storage: { animationId: 'poop' } })), ['poop']);
+  assert.deepEqual(selectedOf(runPopup({ languages: ['ru-RU'], storage: { animationId: 'none' } })), ['none']);
+  assert.deepEqual(selectedOf(runPopup({ languages: ['ru-RU'], storage: { animationId: 'bogus' } })), ['none']);
 });
 
 test('sound volume defaults to 50% and is rendered in the popup', () => {

@@ -19,6 +19,7 @@ const RUNTIME_FILES = [
   'popup.js',
   'ytdl-core.js',
   'poop.mp3',
+  'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'README.md'
 ];
@@ -68,6 +69,10 @@ function copyProject(destination) {
     path.join(ROOT, 'tools', 'validate.cjs'),
     path.join(destination, 'tools', 'validate.cjs')
   );
+  const internalNotes = path.join(ROOT, 'DO_NOT_OPEN_01.md');
+  if (fs.existsSync(internalNotes)) {
+    fs.cpSync(internalNotes, path.join(destination, 'DO_NOT_OPEN_01.md'));
+  }
 }
 
 function powershellCommand() {
@@ -98,7 +103,7 @@ test(
       assert.equal(result.status, 0, 'build.ps1 failed');
 
       const manifest = JSON.parse(fs.readFileSync(path.join(destination, 'manifest.json'), 'utf8'));
-      const zipPath = path.join(destination, 'youtube-dislike-menu-' + manifest.version + '.zip');
+      const zipPath = path.join(destination, 'QDis-' + manifest.version + '.zip');
       assert.ok(fs.existsSync(zipPath), 'release ZIP was not created');
 
       const names = readZipEntryNames(zipPath);
@@ -108,19 +113,26 @@ test(
         [],
         'ZIP entry names must use forward slashes'
       );
-      assert.ok(
-        names.every((name) => name.startsWith('youtube-dislike-menu/')),
-        'every entry must be inside youtube-dislike-menu/'
+      assert.equal(
+        names.some((name) => name.startsWith('youtube-dislike-menu/')),
+        false,
+        'ZIP must not add an extra top-level folder'
       );
       assert.equal(names.some((name) => /mocha|tests\/|tools\/|docs\//.test(name)), false);
-      assert.ok(names.includes('youtube-dislike-menu/manifest.json'));
-      assert.ok(names.includes('youtube-dislike-menu/poop.mp3'));
-      assert.ok(names.includes('youtube-dislike-menu/THIRD_PARTY_NOTICES.md'));
-      assert.ok(names.includes('youtube-dislike-menu/fonts/OFL-Manrope.txt'));
-      assert.ok(names.includes('youtube-dislike-menu/fonts/OFL-Unbounded.txt'));
-      assert.ok(names.includes('youtube-dislike-menu/fonts/unbounded-variable.ttf'));
+      assert.equal(
+        names.some((name) => /DO_NOT_OPEN_01\.md$|\.zip$/i.test(name)),
+        false,
+        'ZIP must not contain archives or internal notes'
+      );
+      assert.ok(names.includes('manifest.json'));
+      assert.ok(names.includes('poop.mp3'));
+      assert.ok(names.includes('LICENSE'));
+      assert.ok(names.includes('THIRD_PARTY_NOTICES.md'));
+      assert.ok(names.includes('fonts/OFL-Manrope.txt'));
+      assert.ok(names.includes('fonts/OFL-Unbounded.txt'));
+      assert.ok(names.includes('fonts/unbounded-variable.ttf'));
       assert.equal(names.some((name) => /stapel|unbounded-(cyrillic|latin)/.test(name)), false);
-      assert.ok(names.includes('youtube-dislike-menu/_locales/en/messages.json'));
+      assert.ok(names.includes('_locales/en/messages.json'));
 
       const loaded = path.join(destination, 'youtube-dislike-menu-1.0.0', 'youtube-dislike-menu');
       assert.ok(fs.existsSync(path.join(loaded, 'manifest.json')));

@@ -1,5 +1,5 @@
 /*
- * YouTube Dislike Menu — content script (MAIN world).
+ * QDis — content script (MAIN world).
  *
  * Adds a "Дизлайк" / "Убрать дизлайк" item to the three-dot menu of video cards
  * on youtube.com (home, search, recommendations, history, ...) and sends the
@@ -16,16 +16,13 @@
   if (!Core || window.__ytdlMenuContentLoaded) return;
   window.__ytdlMenuContentLoaded = true;
 
-  const LOG = '[YouTube Dislike Menu]';
+  const LOG = '[QDis]';
   const ORIGIN = 'https://www.youtube.com';
   const CACHE_TTL_MS = 15 * 60 * 1000;
   const CACHE_MAX_ENTRIES = 200;
   const REQUEST_TIMEOUT_MS = 15000;
   const POLL_INTERVAL_MS = 60;
   const POLL_DURATION_MS = 2000;
-  // The dislike animation starts this soon after the click instead of waiting
-  // for the two sequential InnerTube requests (usually ~1-2 seconds).
-  const ANIMATION_START_DELAY_MS = 500;
 
   // Material Design "thumb_down" icon paths (24x24 viewBox):
   // filled (video is disliked) and outlined (video is not disliked).
@@ -38,7 +35,7 @@
   // The popup saves it in chrome.storage.local; bridge.js mirrors that value
   // into localStorage of youtube.com, which is what we read here.
   const ANIMATION_STORAGE_KEY = 'ytdl-dislike-animation';
-  const DEFAULT_ANIMATION_ID = 'poop';
+  const DEFAULT_ANIMATION_ID = 'none';
   const KNOWN_ANIMATION_IDS = ['poop', 'none'];
 
   // Language: "auto" (default) follows the browser's preferred languages
@@ -786,6 +783,9 @@
   let animatedCards = new WeakSet();
   // Teardown callbacks of all visible splatters (so navigation can wipe them).
   const activeAnimations = new Set();
+  // The visible splatters themselves: lets the mop find the splatter that has
+  // to be cleaned up when the user removes the dislike.
+  const activeSplatters = new Set();
   let navigationWatcherStarted = false;
 
   function clearAllAnimations() {
@@ -915,6 +915,41 @@
     }
   }
 
+  // Removing a dislike cleans up the splatter with a mop. If the card was
+  // re-rendered while the splatter was still on screen, fall back to the
+  // splatter whose overlay currently covers the card's preview.
+  function playCleanupAnimation(container) {
+    if (!container) return;
+    try {
+      let found = null;
+      activeSplatters.forEach(function (record) {
+        if (!found && record.container === container) found = record;
+      });
+      if (!found) {
+        const preview = findPreviewElement(container);
+        const previewRect = preview ? preview.getBoundingClientRect() : null;
+        if (previewRect) {
+          activeSplatters.forEach(function (record) {
+            if (found) return;
+            const rect = record.hostRect();
+            if (
+              rect &&
+              previewRect.left + previewRect.width / 2 >= rect.left &&
+              previewRect.left + previewRect.width / 2 <= rect.right &&
+              previewRect.top + previewRect.height / 2 >= rect.top &&
+              previewRect.top + previewRect.height / 2 <= rect.bottom
+            ) {
+              found = record;
+            }
+          });
+        }
+      }
+      if (found) found.startMop();
+    } catch (error) {
+      console.warn(LOG, 'cleanup animation failed', error);
+    }
+  }
+
   /**
    *   POOP ENGINE 4K — the fecal matter simulation engine (v1.5.1)
    *   No emoji, no fonts, 100% procedural.
@@ -988,6 +1023,17 @@
       overlayZIndex(container) +
       ';';
     const shadow = host.attachShadow({ mode: 'open' });
+    const splatterRecord = {
+      container: container,
+      hostRect: function () {
+        return host.isConnected ? host.getBoundingClientRect() : null;
+      },
+      startMop: function () {}
+    };
+    let frameId = 0;
+    let mopFrameId = 0;
+    let simulationStopped = false;
+    let mopping = false;
 
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'display:block;width:100%;height:100%;';
@@ -1059,9 +1105,19 @@
 
     function teardown() {
       activeAnimations.delete(teardown);
+      activeSplatters.delete(splatterRecord);
+      animatedCards.delete(container);
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
       window.clearInterval(positionTimer);
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+      if (mopFrameId) {
+        window.cancelAnimationFrame(mopFrameId);
+        mopFrameId = 0;
+      }
       try {
         host.remove();
       } catch (_) {
@@ -1553,6 +1609,183 @@
       ctx.restore();
     }
 
+    /* ------------------------------ mop engine ---------------------------- */
+    // Removing the dislike sweeps the splatter away: a blue mop runs over the
+    // whole canvas in three quick passes, erasing the paint under its head.
+
+    function startMop() {
+      if (mopping || !host.isConnected) return;
+      mopping = true;
+      simulationStopped = true;
+      if (frameId) {
+        window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+      host.setAttribute('data-ytdl-mopping', '1');
+
+      const MOP_DURATION = 650;
+      const MOP_LANES = 3;
+      const headRx = Math.max(26, cw * 0.14);
+      const headRy = Math.max(22, ch * 0.19);
+
+      // Keep the remaining paint on its own canvas: every frame we erase a
+      // little more and redraw it under a fresh mop, so the mop leaves no trail.
+      const stainCanvas = document.createElement('canvas');
+      stainCanvas.width = canvas.width;
+      stainCanvas.height = canvas.height;
+      const stainCtx = stainCanvas.getContext('2d');
+      if (!stainCtx) {
+        teardown();
+        return;
+      }
+      stainCtx.scale(dpr, dpr);
+      stainCtx.drawImage(canvas, 0, 0, cw, ch);
+
+      let mopStart = 0;
+      let prevX = null;
+      let prevY = null;
+
+      function eraseAt(x, y) {
+        stainCtx.save();
+        stainCtx.globalCompositeOperation = 'destination-out';
+        stainCtx.fillStyle = '#000';
+        stainCtx.beginPath();
+        stainCtx.ellipse(x, y, headRx, headRy, 0, 0, Math.PI * 2);
+        stainCtx.fill();
+        stainCtx.restore();
+      }
+
+      function roundRectPath(x, y, width, height, radius) {
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + width - r, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+        ctx.lineTo(x + width, y + height - r);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        ctx.lineTo(x + r, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function drawMop(x, y, phase) {
+        const unit = Math.max(0.65, Math.min(1.35, Math.min(cw, ch) / 220));
+        const headW = Math.max(26, 30 * unit);
+        const headH = Math.max(9, 11 * unit);
+        const handleLen = Math.max(58, 86 * unit);
+        const angle = -0.72;
+        const hx = x + Math.cos(angle) * handleLen;
+        const hy = y + Math.sin(angle) * handleLen;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Wooden handle: dark outline, wood fill and a light highlight.
+        ctx.strokeStyle = 'rgba(40, 22, 8, 0.75)';
+        ctx.lineWidth = Math.max(6, 8 * unit);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+        ctx.strokeStyle = '#b5762f';
+        ctx.lineWidth = Math.max(3.5, 5 * unit);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(hx, hy);
+        ctx.stroke();
+        ctx.strokeStyle = '#e2a85c';
+        ctx.lineWidth = Math.max(1.2, 1.8 * unit);
+        ctx.beginPath();
+        ctx.moveTo(x - 1, y - 1);
+        ctx.lineTo(hx - 1, hy - 1);
+        ctx.stroke();
+
+        ctx.translate(x, y);
+        ctx.rotate(0.36 + Math.sin(phase * Math.PI * 6) * 0.08);
+        // Soft shadow under the head.
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        ctx.beginPath();
+        ctx.ellipse(0, headH * 0.7, headW * 1.05, headH * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Blue mop strands.
+        const strands = 9;
+        const wiggle = Math.sin(phase * Math.PI * 10);
+        for (let i = 0; i < strands; i += 1) {
+          const t = strands === 1 ? 0 : i / (strands - 1) - 0.5;
+          const sx = t * headW * 1.7;
+          const len = headH * (1.5 + 0.35 * Math.abs(Math.sin(i * 1.7 + wiggle)));
+          ctx.strokeStyle = i % 2 === 0 ? '#3f9cc4' : '#2f7da4';
+          ctx.lineWidth = Math.max(2.4, 3.6 * unit);
+          ctx.beginPath();
+          ctx.moveTo(sx, -headH * 0.15);
+          ctx.quadraticCurveTo(sx + t * headH * 0.4, len * 0.5, sx + t * headH * 0.3, len);
+          ctx.stroke();
+        }
+        // Base bar of the mop.
+        const barGradient = ctx.createLinearGradient(0, -headH * 1.5, 0, headH * 0.4);
+        barGradient.addColorStop(0, '#7fd0ee');
+        barGradient.addColorStop(1, '#2c6f92');
+        ctx.fillStyle = barGradient;
+        ctx.strokeStyle = 'rgba(16, 52, 72, 0.85)';
+        ctx.lineWidth = Math.max(1.2, 1.8 * unit);
+        roundRectPath(-headW, -headH * 1.5, headW * 2, headH * 1.9, headH * 0.9);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function mopStep(now) {
+        if (!host.isConnected) {
+          teardown();
+          return;
+        }
+        if (!mopStart) mopStart = now;
+        const t = Math.min(1, Math.max(0, (now - mopStart) / MOP_DURATION));
+        const total = t * MOP_LANES;
+        const lane = Math.min(MOP_LANES - 1, Math.floor(total));
+        const local = Math.min(1, Math.max(0, total - lane));
+        const x = lane % 2 === 0 ? cw * local : cw * (1 - local);
+        const y =
+          (ch * (lane + 0.5)) / MOP_LANES + Math.sin(total * Math.PI * 5) * ch * 0.01;
+
+        // Erase along the whole segment since the last frame so even a missed
+        // frame does not leave a streak of paint behind.
+        if (prevX !== null) {
+          const steps = Math.max(
+            1,
+            Math.ceil(Math.hypot(x - prevX, y - prevY) / Math.max(6, headRx * 0.4))
+          );
+          for (let s = 1; s < steps; s += 1) {
+            const k = s / steps;
+            eraseAt(prevX + (x - prevX) * k, prevY + (y - prevY) * k);
+          }
+        }
+        eraseAt(x, y);
+        prevX = x;
+        prevY = y;
+
+        // Repaint the remaining splatter, then the mop on top of it.
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(stainCanvas, 0, 0);
+        ctx.restore();
+        drawMop(x, y, t);
+
+        if (t >= 1) {
+          teardown();
+          return;
+        }
+        mopFrameId = window.requestAnimationFrame(mopStep);
+      }
+
+      mopFrameId = window.requestAnimationFrame(mopStep);
+    }
+
+    splatterRecord.startMop = startMop;
+    activeSplatters.add(splatterRecord);
+
     /* ------------------------------ main loop ----------------------------- */
 
     let lastTime = performance.now();
@@ -1560,6 +1793,7 @@
     const SUBSTEP = 1 / 120;
 
     function frame(now) {
+      if (simulationStopped) return;
       if (!host.isConnected) {
         teardown();
         return;
@@ -1580,13 +1814,14 @@
       if (settled || elapsed > 5) {
         // Stop the simulation but keep the canvas: the stain stays over the
         // preview until the page is reloaded.
+        frameId = 0;
         return;
       }
-      window.requestAnimationFrame(frame);
+      frameId = window.requestAnimationFrame(frame);
     }
 
     draw();
-    window.requestAnimationFrame(frame);
+    frameId = window.requestAnimationFrame(frame);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1763,28 +1998,27 @@
     const isRemove = action === 'remove';
     showToast(isRemove ? tr('toastUndislike') : tr('toastDislike'));
 
-    // Start the animation ~0.5 s after the click, without waiting for the
-    // requests. If the dislike succeeds earlier, play it immediately.
-    let animationStarted = false;
-    let animationTimer = 0;
     const animationContainer = container || findCardByVideoId(videoId);
-    function startDislikeAnimation() {
-      if (animationStarted || isRemove) return;
-      animationStarted = true;
-      if (animationTimer) {
-        window.clearTimeout(animationTimer);
-        animationTimer = 0;
-      }
-      playDislikeAnimation(animationContainer || findCardByVideoId(videoId));
+
+    function refreshInjectedState(stateAction) {
+      document
+        .querySelectorAll('[data-ytdl-item][data-ytdl-video-id="' + videoId + '"]')
+        .forEach(function (item) {
+          applyItemState(item, videoId, stateAction);
+        });
     }
-    function cancelPendingAnimation() {
-      if (animationTimer) {
-        window.clearTimeout(animationTimer);
-        animationTimer = 0;
-      }
-    }
-    if (!isRemove) {
-      animationTimer = window.setTimeout(startDislikeAnimation, ANIMATION_START_DELAY_MS);
+
+    // Apply the new rating immediately (optimistically): the poop animation
+    // or the mop starts at once, and the menu shows the new state right away
+    // instead of waiting for the InnerTube requests. Reverted if they fail.
+    rememberRating(videoId, !isRemove);
+    refreshInjectedState(isRemove ? 'set' : 'remove');
+    if (isRemove) playCleanupAnimation(animationContainer);
+    else playDislikeAnimation(animationContainer);
+
+    function revertOptimisticState() {
+      rememberRating(videoId, isRemove);
+      refreshInjectedState(action);
     }
 
     let authorization;
@@ -1792,7 +2026,7 @@
       authorization = await Core.buildAuthHeader(sapisid, Date.now(), location.origin || ORIGIN);
     } catch (error) {
       console.error(LOG, 'cannot build authorization header', error);
-      cancelPendingAnimation();
+      revertOptimisticState();
       showToast(tr('toastAuthFailed'), 'error', 4000);
       return;
     }
@@ -1843,22 +2077,16 @@
           4500
         );
       }
-      cancelPendingAnimation();
+      revertOptimisticState();
       return;
     }
 
     rememberRating(videoId, !isRemove);
 
     // If a menu with our item is somehow still visible, refresh its label.
-    document
-      .querySelectorAll('[data-ytdl-item][data-ytdl-video-id="' + videoId + '"]')
-      .forEach(function (item) {
-        applyItemState(item, videoId, isRemove ? 'set' : 'remove');
-      });
+    refreshInjectedState(isRemove ? 'set' : 'remove');
 
     showToast(isRemove ? tr('toastRemoved') : tr('toastDisliked'), 'success', 2600);
-
-    if (!isRemove) startDislikeAnimation();
   }
 
   /* ------------------------------------------------------------------ */

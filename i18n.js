@@ -1,5 +1,5 @@
 /*
- * YouTube QDis — localization strings.
+ * QDis — localization strings.
  *
  * Supported languages: English, Deutsch, Español, Português, Français, Polski,
  * Українська and Russian (the source language of the project). When the browser
@@ -30,10 +30,11 @@
   const AUTO = 'auto';
 
   // Supported languages, in the documented order.
-  const SUPPORTED = ['en', 'de', 'es', 'pt', 'fr', 'pl', 'uk'];
+  const SUPPORTED = ['en', 'de', 'es', 'pt', 'fr', 'pl', 'uk', '01'];
   // Russian is supported too, but is not offered as a default.
   const SOURCE_LANGUAGE = 'ru';
   const ALL_LANGUAGES = SUPPORTED.concat([SOURCE_LANGUAGE]);
+  const BINARY_LANGUAGE = '01';
 
   // Native names (tooltips in the language picker) and the short 2-letter
   // codes shown in the picker itself.
@@ -53,7 +54,8 @@
     pt: 'PT',
     fr: 'FR',
     pl: 'PL',
-    uk: 'UK'
+    uk: 'UK',
+    '01': '01'
   };
 
   const STRINGS = {
@@ -73,7 +75,7 @@
       toastFailedSet: 'Не удалось поставить дизлайк',
       toastFailedRemove: 'Не удалось убрать дизлайк',
       toastRetry: 'Попробуйте ещё раз.',
-      popupDocTitle: 'Дизлайк из меню YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Расширение для YouTube',
       popupTabsLabel: 'Разделы расширения',
       popupTabEffects: 'Эффекты',
@@ -84,7 +86,7 @@
         'Выбор применяется на всех вкладках YouTube. Сам пункт «Дизлайк» по-прежнему находится в меню «⋮» у видео.',
       popupAboutTitle: 'О расширении',
       popupAboutText:
-        '«YouTube QDis» добавляет пункт «Дизлайк» в меню «⋮» у видео — в ленте, поиске, рекомендациях и на страницах каналов. Открывать ролик не нужно.',
+        '«QDis» добавляет пункт «Дизлайк» в меню «⋮» у видео — в ленте, поиске, рекомендациях и на страницах каналов. Открывать ролик не нужно.',
       popupAboutItem1: 'Повторное нажатие в меню убирает дизлайк.',
       popupAboutItem2: 'Выбранный эффект применяется на всех вкладках YouTube сразу.',
       popupAboutItem3: 'Единственное разрешение — «storage». Фонового процесса и лишних запросов нет.',
@@ -116,7 +118,7 @@
       toastFailedSet: "Couldn't dislike the video",
       toastFailedRemove: "Couldn't remove the dislike",
       toastRetry: 'Please try again.',
-      popupDocTitle: 'Dislike from YouTube menu',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Extension for YouTube',
       popupTabsLabel: 'Extension sections',
       popupTabEffects: 'Effects',
@@ -127,7 +129,7 @@
         'The choice applies to all YouTube tabs. The “Dislike” item is still in the “⋮” menu next to each video.',
       popupAboutTitle: 'About',
       popupAboutText:
-        '“YouTube QDis” adds a “Dislike” item to the “⋮” menu of videos — in the feed, search, recommendations and on channel pages. No need to open the video.',
+        '“QDis” adds a “Dislike” item to the “⋮” menu of videos — in the feed, search, recommendations and on channel pages. No need to open the video.',
       popupAboutItem1: 'Clicking it again removes the dislike.',
       popupAboutItem2: 'The chosen effect applies to all YouTube tabs at once.',
       popupAboutItem3: 'The only permission is “storage”. No background process and no extra requests.',
@@ -159,7 +161,7 @@
       toastFailedSet: 'Dislike konnte nicht gesetzt werden',
       toastFailedRemove: 'Dislike konnte nicht entfernt werden',
       toastRetry: 'Bitte versuche es erneut.',
-      popupDocTitle: 'Dislike aus dem YouTube-Menü',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Erweiterung für YouTube',
       popupTabsLabel: 'Bereiche der Erweiterung',
       popupTabEffects: 'Effekte',
@@ -170,7 +172,7 @@
         'Die Auswahl gilt für alle YouTube-Tabs. Der Eintrag „Mag ich nicht“ bleibt im Menü „⋮“ beim Video.',
       popupAboutTitle: 'Über die Erweiterung',
       popupAboutText:
-        '„YouTube QDis“ fügt einen Eintrag „Mag ich nicht“ ins Menü „⋮“ von Videos ein – im Feed, in der Suche, in Empfehlungen und auf Kanalseiten. Das Video muss nicht geöffnet werden.',
+        '„QDis“ fügt einen Eintrag „Mag ich nicht“ ins Menü „⋮“ von Videos ein – im Feed, in der Suche, in Empfehlungen und auf Kanalseiten. Das Video muss nicht geöffnet werden.',
       popupAboutItem1: 'Ein weiterer Klick im Menü entfernt das Dislike wieder.',
       popupAboutItem2: 'Der gewählte Effekt gilt sofort in allen YouTube-Tabs.',
       popupAboutItem3: 'Einzige Berechtigung ist „storage“. Kein Hintergrundprozess und keine unnötigen Anfragen.',
@@ -202,7 +204,7 @@
       toastFailedSet: 'No se pudo marcar «No me gusta»',
       toastFailedRemove: 'No se pudo quitar «No me gusta»',
       toastRetry: 'Inténtalo de nuevo.',
-      popupDocTitle: 'No me gusta desde el menú de YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Extensión para YouTube',
       popupTabsLabel: 'Secciones de la extensión',
       popupTabEffects: 'Efectos',
@@ -213,7 +215,7 @@
         'La elección se aplica a todas las pestañas de YouTube. La opción «No me gusta» sigue en el menú «⋮» de cada vídeo.',
       popupAboutTitle: 'Acerca de la extensión',
       popupAboutText:
-        '«YouTube QDis» añade la opción «No me gusta» al menú «⋮» de los vídeos: en el inicio, la búsqueda, las recomendaciones y las páginas de canales. No hace falta abrir el vídeo.',
+        '«QDis» añade la opción «No me gusta» al menú «⋮» de los vídeos: en el inicio, la búsqueda, las recomendaciones y las páginas de canales. No hace falta abrir el vídeo.',
       popupAboutItem1: 'Pulsar de nuevo en el menú quita el «No me gusta».',
       popupAboutItem2: 'El efecto elegido se aplica al instante en todas las pestañas de YouTube.',
       popupAboutItem3: 'El único permiso es «storage». Sin proceso en segundo plano ni solicitudes innecesarias.',
@@ -245,7 +247,7 @@
       toastFailedSet: 'Não foi possível marcar «Não gostei»',
       toastFailedRemove: 'Não foi possível remover «Não gostei»',
       toastRetry: 'Tente novamente.',
-      popupDocTitle: 'Não gostei pelo menu do YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Extensão para o YouTube',
       popupTabsLabel: 'Seções da extensão',
       popupTabEffects: 'Efeitos',
@@ -256,7 +258,7 @@
         'A escolha vale para todas as abas do YouTube. O item «Não gostei» continua no menu «⋮» de cada vídeo.',
       popupAboutTitle: 'Sobre a extensão',
       popupAboutText:
-        'O «YouTube QDis» adiciona o item «Não gostei» ao menu «⋮» dos vídeos — no feed, na busca, nas recomendações e nas páginas de canais. Não é preciso abrir o vídeo.',
+        'O «QDis» adiciona o item «Não gostei» ao menu «⋮» dos vídeos — no feed, na busca, nas recomendações e nas páginas de canais. Não é preciso abrir o vídeo.',
       popupAboutItem1: 'Clicar de novo no menu remove o «Não gostei».',
       popupAboutItem2: 'O efeito escolhido é aplicado na hora em todas as abas do YouTube.',
       popupAboutItem3: 'A única permissão é «storage». Sem processo em segundo plano e sem solicitações extras.',
@@ -288,7 +290,7 @@
       toastFailedSet: 'Impossible d’ajouter « Je n’aime pas »',
       toastFailedRemove: 'Impossible de retirer « Je n’aime pas »',
       toastRetry: 'Réessayez.',
-      popupDocTitle: 'Je n’aime pas depuis le menu YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Extension pour YouTube',
       popupTabsLabel: 'Sections de l’extension',
       popupTabEffects: 'Effets',
@@ -299,7 +301,7 @@
         'Le choix s’applique à tous les onglets YouTube. L’élément « Je n’aime pas » reste dans le menu « ⋮ » des vidéos.',
       popupAboutTitle: 'À propos de l’extension',
       popupAboutText:
-        '« YouTube QDis » ajoute l’élément « Je n’aime pas » au menu « ⋮ » des vidéos — dans le flux, la recherche, les recommandations et les pages de chaîne. Inutile d’ouvrir la vidéo.',
+        '« QDis » ajoute l’élément « Je n’aime pas » au menu « ⋮ » des vidéos — dans le flux, la recherche, les recommandations et les pages de chaîne. Inutile d’ouvrir la vidéo.',
       popupAboutItem1: 'Un second clic dans le menu retire le « Je n’aime pas ».',
       popupAboutItem2: 'L’effet choisi s’applique immédiatement à tous les onglets YouTube.',
       popupAboutItem3: 'Seule autorisation : « storage ». Pas de processus de fond ni de requêtes inutiles.',
@@ -331,7 +333,7 @@
       toastFailedSet: 'Nie udało się oznaczyć „Nie podoba mi się”',
       toastFailedRemove: 'Nie udało się usunąć „Nie podoba mi się”',
       toastRetry: 'Spróbuj ponownie.',
-      popupDocTitle: 'Nie podoba mi się z menu YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Rozszerzenie do YouTube',
       popupTabsLabel: 'Sekcje rozszerzenia',
       popupTabEffects: 'Efekty',
@@ -342,7 +344,7 @@
         'Wybór obowiązuje na wszystkich kartach YouTube. Pozycja „Nie podoba mi się” nadal znajduje się w menu „⋮” przy filmie.',
       popupAboutTitle: 'O rozszerzeniu',
       popupAboutText:
-        '„YouTube QDis” dodaje pozycję „Nie podoba mi się” do menu „⋮” przy filmach — na stronie głównej, w wyszukiwaniu, w polecanych i na stronach kanałów. Nie trzeba otwierać filmu.',
+        '„QDis” dodaje pozycję „Nie podoba mi się” do menu „⋮” przy filmach — na stronie głównej, w wyszukiwaniu, w polecanych i na stronach kanałów. Nie trzeba otwierać filmu.',
       popupAboutItem1: 'Ponowne kliknięcie w menu usuwa oznaczenie „Nie podoba mi się”.',
       popupAboutItem2: 'Wybrany efekt od razu działa we wszystkich kartach YouTube.',
       popupAboutItem3: 'Jedyne uprawnienie to „storage”. Brak procesu w tle i zbędnych zapytań.',
@@ -374,7 +376,7 @@
       toastFailedSet: 'Не вдалося поставити позначку',
       toastFailedRemove: 'Не вдалося прибрати позначку',
       toastRetry: 'Спробуйте ще раз.',
-      popupDocTitle: 'Позначка «Не подобається» з меню YouTube',
+      popupDocTitle: 'QDis',
       popupSubtitle: 'Розширення для YouTube',
       popupTabsLabel: 'Розділи розширення',
       popupTabEffects: 'Ефекти',
@@ -385,7 +387,7 @@
         'Вибір застосовується на всіх вкладках YouTube. Сам пункт «Не подобається» і далі в меню «⋮» біля відео.',
       popupAboutTitle: 'Про розширення',
       popupAboutText:
-        '«YouTube QDis» додає пункт «Не подобається» в меню «⋮» біля відео — у стрічці, пошуку, рекомендаціях і на сторінках каналів. Відкривати ролик не потрібно.',
+        '«QDis» додає пункт «Не подобається» в меню «⋮» біля відео — у стрічці, пошуку, рекомендаціях і на сторінках каналів. Відкривати ролик не потрібно.',
       popupAboutItem1: 'Повторне натискання в меню прибирає позначку.',
       popupAboutItem2: 'Вибраний ефект одразу застосовується на всіх вкладках YouTube.',
       popupAboutItem3: 'Єдиний дозвіл — «storage». Фонового процесу й зайвих запитів немає.',
@@ -451,26 +453,79 @@
   }
 
   /**
+   * Encodes a string as UTF-8 and renders every byte as exactly 8 bits,
+   * separated by single spaces.
+   *
+   * @param {string} text
+   * @returns {string}
+   */
+  function encodeBinary(text) {
+    const input = typeof text === 'string' ? text : String(text);
+    const bytes = [];
+    for (let i = 0; i < input.length; i += 1) {
+      let code = input.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff) {
+        const next = input.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          code = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+          i += 1;
+        } else {
+          code = 0xfffd;
+        }
+      } else if (code >= 0xdc00 && code <= 0xdfff) {
+        code = 0xfffd;
+      }
+      if (code <= 0x7f) {
+        bytes.push(code);
+      } else if (code <= 0x7ff) {
+        bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+      } else if (code <= 0xffff) {
+        bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+      } else {
+        bytes.push(
+          0xf0 | (code >> 18),
+          0x80 | ((code >> 12) & 0x3f),
+          0x80 | ((code >> 6) & 0x3f),
+          0x80 | (code & 0x3f)
+        );
+      }
+    }
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      if (i > 0) out += ' ';
+      out += bytes[i].toString(2).padStart(8, '0');
+    }
+    return out;
+  }
+
+  function translateRaw(code, key) {
+    if (Object.prototype.hasOwnProperty.call(STRINGS[code], key)) return STRINGS[code][key];
+    return STRINGS[FALLBACK][key] || key;
+  }
+
+  /**
    * @param {string} lang
    * @param {string} key
    * @returns {string}
    */
   function translate(lang, key) {
     const code = normalizeLanguage(lang) || FALLBACK;
-    if (Object.prototype.hasOwnProperty.call(STRINGS[code], key)) return STRINGS[code][key];
-    return STRINGS[FALLBACK][key] || key;
+    if (code === BINARY_LANGUAGE) return encodeBinary(translateRaw(FALLBACK, key));
+    return translateRaw(code, key);
   }
 
   return {
     FALLBACK: FALLBACK,
     AUTO: AUTO,
     SUPPORTED: SUPPORTED,
+    BINARY_LANGUAGE: BINARY_LANGUAGE,
     LANGUAGE_NAMES: LANGUAGE_NAMES,
     LANGUAGE_CODES: LANGUAGE_CODES,
     STRINGS: STRINGS,
     normalizeLanguage: normalizeLanguage,
     detectLanguage: detectLanguage,
     resolveLanguage: resolveLanguage,
+    encodeBinary: encodeBinary,
     translate: translate
   };
 });

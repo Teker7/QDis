@@ -1,36 +1,36 @@
-# Заметки по проекту QDis
+# QDis Project Notes
 
-## Важно: куда собирать изменения
+## Important: Where to Build Changes
 
-Пользователь обновляет расширение кнопкой **«Обновить» (круговая стрелка)** на `chrome://extensions`, а Chrome загружает его из вложенной папки:
+The user updates the extension with the **Reload (circular arrow)** button on `chrome://extensions`, and Chrome loads it from the nested folder:
 
 ```
 youtube-dislike-menu-1.0.0\youtube-dislike-menu
 ```
 
-**Не только корень проекта!** Корневая папка — это исходники; вложенная папка полностью генерируется сборкой. После любых правок нужно:
+**Not only the project root!** The root folder holds the sources; the nested folder is generated entirely by the build. After any edits, you must:
 
-1. Поднять версию одновременно в `manifest.json`, `popup.html` (запасной `#version`) и `package.json` (увеличить патч-версию на единицу, например, `X.Y.Z` → `X.Y.(Z+1)`).
-2. Запустить из корня проекта: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` (в этом окружении нет команды `pwsh`, есть Windows PowerShell). Скрипт сначала запускает `node tools/validate.cjs`, затем полностью пересоздаёт загружаемую папку `youtube-dislike-menu-1.0.0\youtube-dislike-menu` (удаляя stale-файлы) и собирает `QDis-<версия>.zip` с именами через `/`.
-3. Сообщить пользователю: нажать «Обновить» в `chrome://extensions` (там должна появиться новая версия) и обновить вкладку YouTube (F5).
+1. Bump the version simultaneously in `manifest.json`, `popup.html` (fallback `#version`), and `package.json` (increment the patch version by one, e.g. `X.Y.Z` → `X.Y.(Z+1)`).
+2. Run from the project root: `powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1` (this environment has no `pwsh` command; it has Windows PowerShell). The script first runs `node tools/validate.cjs`, then completely recreates the loadable folder `youtube-dislike-menu-1.0.0\youtube-dislike-menu` (removing stale files) and builds `QDis-<версия>.zip` with `/`-separated entry names.
+3. Tell the user to click "Reload" in `chrome://extensions` (the new version should appear there) and refresh the YouTube tab (F5).
 
-Если поменять только корень, а вложенную папку не обновить, в браузере останется старая версия. Историю старых ZIP не удалять: она лежит в `releases/archive/`.
+If you change only the root and do not update the nested folder, the browser keeps the old version. Do not delete the history of old ZIPs: it is stored in `releases/archive/`.
 
-## Звук анимации
+## Animation Sound
 
-- `poop.mp3` лежит в корне и в загружаемой папке; в `manifest.json` объявлен в `web_accessible_resources` для `https://www.youtube.com/*`.
-- `content.js` работает в MAIN world и не может обращаться к `chrome.*`, поэтому он шлёт DOM-событие `ytdl-play-poop-sound`, а `bridge.js` (ISOLATED world) по нему проигрывает `poop.mp3`.
-- Звук запускается не в начале анимации, а в момент приземления: событие отправляется из `step()` в ветке `if (z <= 0)` (когда `impacted` становится `true`), через `playPoopSound()` ровно один раз.
+- `poop.mp3` is in the root and in the loadable folder; in `manifest.json` it is declared in `web_accessible_resources` for `https://www.youtube.com/*`.
+- `content.js` runs in the MAIN world and cannot access `chrome.*`, so it sends the DOM event `ytdl-play-poop-sound`, and `bridge.js` (ISOLATED world) plays `poop.mp3` in response.
+- The sound starts not at the beginning of the animation but at the moment of impact: the event is sent from `step()` in the `if (z <= 0)` branch (when `impacted` becomes `true`), via `playPoopSound()` exactly once.
 
-## Лицензии сторонних ресурсов
+## Third-Party Licenses
 
-- Сведения об источниках и полные тексты лицензий лежат в `THIRD_PARTY_NOTICES.md`; копии OFL — в `fonts/OFL-Manrope.txt` и `fonts/OFL-Unbounded.txt`.
-- `THIRD_PARTY_NOTICES.md` и `fonts/*` входят в загружаемую папку и ZIP; `npm run validate` проверяет их наличие и попадание уведомлений в список сборки.
-- При замене шрифта или звука обновляйте `THIRD_PARTY_NOTICES.md` и соответствующие файлы лицензий.
+- Sources and full license texts are in `THIRD_PARTY_NOTICES.md`; OFL copies are in `fonts/OFL-Manrope.txt` and `fonts/OFL-Unbounded.txt`.
+- `THIRD_PARTY_NOTICES.md` and `fonts/*` are included in the loadable folder and ZIP; `npm run validate` checks that they are present and that the notices are included in the build file list.
+- When replacing a font or sound, update `THIRD_PARTY_NOTICES.md` and the corresponding license files.
 
-## Проверки
+## Checks
 
 - `node --check content.js bridge.js popup.js i18n.js ytdl-core.js`
-- `npm run validate` (или `node tools/validate.cjs`) — манифест, локали, лимиты Chrome, версии.
-- `npm test` (или `node tests/run-all.cjs`) — все Node-тесты, включая preflight и сборку во временной копии. Для `tests/build.test.cjs` нужен PowerShell.
-- Браузерный тест: `node tests/browser/server.cjs`, затем Chrome с `--headless=new --remote-debugging-port=9333 --user-data-dir=<временная папка>`, затем `npm run test:browser` (22 проверки). Если Chrome в песочнице DSH падает с ошибкой crashpad/mojo, запускать его вне файловой песочницы (unconfined). Тест сам закрывает Chrome на порту 9333.
+- `npm run validate` (or `node tools/validate.cjs`) — manifest, locales, Chrome limits, versions.
+- `npm test` (or `node tests/run-all.cjs`) — all Node tests, including preflight and a build in a temporary copy. PowerShell is required for `tests/build.test.cjs`.
+- Browser test: `node tests/browser/server.cjs`, then Chrome with `--headless=new --remote-debugging-port=9333 --user-data-dir=<временная папка>`, then `npm run test:browser` (22 checks). If Chrome in the DSH sandbox crashes with a crashpad/mojo error, run it outside the file sandbox (unconfined). The test closes the Chrome instance on port 9333 itself.
